@@ -152,6 +152,15 @@ describe("trends app", () => {
     expect(app().querySelectorAll("garmin-chart")).toHaveLength(5);
   });
 
+  it("renders the 7 rows garmin_daily_overview sends, without calling the tool", async () => {
+    const rows = trends({ preset: "last_7_days" }).rows;
+    bridge.handlers!.onToolResult({ structuredContent: { date: "2026-12-11", flags: [], rows } }, "garmin_daily_overview");
+    await tick(10);
+    expect(bridge.call).not.toHaveBeenCalled();
+    expect(app().querySelector("[data-range-text]")?.textContent).toContain("7 days");
+    expect(app().querySelectorAll("garmin-chart")).toHaveLength(5);
+  });
+
   it("shows an error result as an alert", async () => {
     sendInitial({ isError: true, content: [{ type: "text", text: "Garmin is not connected." }] });
     await tick();

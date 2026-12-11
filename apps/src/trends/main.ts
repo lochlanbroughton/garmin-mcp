@@ -6,7 +6,7 @@ import type { GarminChart } from "../shared/garmin-chart.ts";
 import "../shared/garmin-chart.ts";
 import type { TrendsResult } from "../../../src/apps/contract.ts";
 import { connectGarmin, readResult, type Garmin } from "../shared/bridge.ts";
-import { PRESET, RANGES, daysBetween, hasData, isTrendsResult, rangeText, type RangeDays } from "./data.ts";
+import { PRESET, RANGES, asTrendsResult, daysBetween, hasData, isTrendsResult, rangeText, type RangeDays } from "./data.ts";
 import { chartSpecs, tableHtml, tilesHtml } from "./view.ts";
 
 const root = document.getElementById("app")!;
@@ -140,7 +140,8 @@ function handleInitial(result: NonNullable<typeof pendingInitial>) {
     setStatus(`Couldn't load trends: ${res.error}`, "error");
     return;
   }
-  if (isTrendsResult(res.data)) render(res.data);
+  const initial = asTrendsResult(res.data);
+  if (initial) render(initial);
   else void load(30, false);
 }
 

@@ -15,6 +15,20 @@ export function isTrendsResult(v: unknown): v is TrendsResult {
   return !!v && typeof v === "object" && Array.isArray((v as TrendsResult).rows);
 }
 
+// garmin_daily_overview sends rows (last 7 days) without the range fields; fill them from the rows.
+export function asTrendsResult(v: unknown): TrendsResult | null {
+  if (!isTrendsResult(v)) return null;
+  if (typeof v.start_date === "string" && typeof v.end_date === "string") return v;
+  if (!v.rows.length) return null;
+  const dates = v.rows.map((r) => r.date).sort();
+  return {
+    ...v,
+    start_date: typeof v.start_date === "string" ? v.start_date : dates[0]!,
+    end_date: typeof v.end_date === "string" ? v.end_date : dates[dates.length - 1]!,
+    metrics: Array.isArray(v.metrics) ? v.metrics : [],
+  };
+}
+
 export function daysBetween(start: string, end: string): number {
   return Math.round((dateToEpochSec(end) - dateToEpochSec(start)) / 86400) + 1;
 }
