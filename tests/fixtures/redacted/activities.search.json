@@ -81,12 +81,12 @@
     "qualifyingDive": false,
     "activityUUID": "00000000-0000-4000-8000-000000000000",
     "autoCalcCalories": false,
-    "elevationCorrected": false,
     "favorite": false,
-    "pr": false,
-    "parent": false,
     "decoDive": false,
-    "manualActivity": false
+    "parent": false,
+    "pr": false,
+    "manualActivity": false,
+    "elevationCorrected": false
   },
   {
     "activityId": 1,
@@ -176,11 +176,11 @@
     "qualifyingDive": false,
     "activityUUID": "00000000-0000-4000-8000-000000000000",
     "autoCalcCalories": false,
-    "elevationCorrected": false,
     "favorite": false,
-    "pr": false,
-    "parent": false,
     "decoDive": false,
-    "manualActivity": false
+    "parent": false,
+    "pr": false,
+    "manualActivity": false,
+    "elevationCorrected": false
   }
 ]

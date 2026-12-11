@@ -107,6 +107,12 @@
         "feedbackType": "x",
         "shortFeedback": "x"
       }
-    ]
+    ],
+    "endOfDayBodyBatteryDynamicFeedbackEvent": {
+      "eventTimestampGmt": "2026-01-02T03:04:05.0",
+      "bodyBatteryLevel": "x",
+      "feedbackShortType": "x",
+      "feedbackLongType": "x"
+    }
   }
 ]

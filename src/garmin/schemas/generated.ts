@@ -1346,6 +1346,8 @@ export const DateWeightDTO = z.looseObject({
   metabolicAge: z.number().nullish().describe("Metabolic age measurement."),
   timestampGMT: z.number().nullish().describe("GMT timestamp of the weight measurement. DateFormat: epoch milliseconds"),
   weightDelta: z.number().nullish().describe("Difference from the previous weight measurement."),
+  samplePk: z.number().nullish().describe("Id of this weight entry."),
+  sourceType: z.string().nullish().describe("Where the entry came from, e.g. MANUAL or INDEX_SCALE."),
 });
 export type DateWeightDTO = z.infer<typeof DateWeightDTO>;
 

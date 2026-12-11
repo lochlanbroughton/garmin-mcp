@@ -24,7 +24,7 @@
         "floorsAscended": {
           "goal": 1,
           "value": 1,
-          "distanceInMeters": 1
+          "distanceInMeters": 0.5
         },
         "floorsDescended": {
           "value": 1,
@@ -41,7 +41,8 @@
       "heartRate": {
         "minValue": 1,
         "maxValue": 1,
-        "restingValue": 1
+        "restingValue": 1,
+        "alertCount": 1
       },
       "intensityMinutes": {
         "goal": 1,
@@ -167,8 +168,7 @@
       "heartRate": {
         "minValue": 1,
         "maxValue": 1,
-        "restingValue": 1,
-        "alertCount": 1
+        "restingValue": 1
       },
       "intensityMinutes": {
         "goal": 1,
@@ -183,7 +183,7 @@
         "uncategorizedProportion": 0.5,
         "lowStressProportion": 0.5,
         "mediumStressProportion": 0.5,
-        "highStressProportion": 0.5,
+        "highStressProportion": 1,
         "qualifier": "x",
         "totalDurationInMillis": 1,
         "restDurationInMillis": 1,
@@ -201,6 +201,12 @@
         "latestValue": 1,
         "featureVersion": "x",
         "dynamicFeedbackEvent": {
+          "eventTimestampGmt": "2026-01-02T03:04:05.0",
+          "bodyBatteryLevel": "x",
+          "feedbackShortType": "x",
+          "feedbackLongType": "x"
+        },
+        "endOfDayDynamicFeedbackEvent": {
           "eventTimestampGmt": "2026-01-02T03:04:05.0",
           "bodyBatteryLevel": "x",
           "feedbackShortType": "x",

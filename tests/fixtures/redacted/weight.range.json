@@ -1,10 +1,35 @@
 {
-  "dailyWeightSummaries": [],
+  "dailyWeightSummaries": [
+    {
+      "summaryDate": "2026-01-02",
+      "numOfWeightEntries": 1,
+      "minWeight": 1,
+      "maxWeight": 1,
+      "latestWeight": {
+        "samplePk": 1,
+        "date": 1,
+        "calendarDate": "2026-01-02",
+        "weight": 1,
+        "bmi": 0.5,
+        "bodyFat": null,
+        "bodyWater": null,
+        "boneMass": null,
+        "muscleMass": null,
+        "physiqueRating": null,
+        "visceralFat": null,
+        "metabolicAge": null,
+        "sourceType": "x",
+        "timestampGMT": 1,
+        "weightDelta": null
+      },
+      "allWeightMetrics": []
+    }
+  ],
   "totalAverage": {
     "from": 1,
     "until": 1,
-    "weight": null,
-    "bmi": null,
+    "weight": 1,
+    "bmi": 0.5,
     "bodyFat": null,
     "bodyWater": null,
     "boneMass": null,

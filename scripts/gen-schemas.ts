@@ -110,6 +110,8 @@ const patches: { why: string; apply: () => void }[] = [
       addProp("VO2MaxDTO", "subSport", { type: "string", description: "Sub-sport, e.g. GENERIC." });
       addProp("GradeValueDTO", "sortOrder", { type: "integer" });
       addProp("UserInfoDto", "userPro", { type: "boolean" });
+      addProp("DateWeightDTO", "samplePk", { type: "integer", description: "Id of this weight entry." });
+      addProp("DateWeightDTO", "sourceType", { type: "string", description: "Where the entry came from, e.g. MANUAL or INDEX_SCALE." });
       addProp("BodyBatteryActivityEventDTO", "activityId", { type: "integer", description: "Activity that caused this event, if any." });
       addProp("BodyBatteryActivityEventDTO", "activityName", { type: "string" });
       addProp("BodyBatteryActivityEventDTO", "activityType", { type: "string", description: "Activity type key, e.g. running." });

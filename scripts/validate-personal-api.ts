@@ -45,19 +45,19 @@ const check = (key: string, schema: z.ZodType, raw: unknown) => {
   results.push({ key, ok, note: [shape(raw), ...detail].join("\n    ") });
 };
 
-const monthAgo = day(-28);
+const monthAgo = day(-27); // 28 days inclusive of today, the smallest range limit
 
 const paramsFor = (key: EndpointKey): Record<string, unknown> | undefined => {
   const def = endpoints[key];
   if (key === "activity.get" || key === "activity.workouts") return activityIds[0] ? { activityId: activityIds[0] } : undefined;
   if (key === "activities.search") return { start: 0, limit: 30 };
   if (key === "menstrual.dayView") return { calendarDate: yesterday, todayDate: today };
-  if (def.range) return { [def.range.from]: monthAgo, [def.range.to]: yesterday };
+  if (def.range) return { [def.range.from]: monthAgo, [def.range.to]: today };
   const shape = (def.params as z.ZodObject).shape as Record<string, unknown>;
   const p: Record<string, unknown> = {};
   for (const k of ["date", "calendarDate"]) if (k in shape) p[k] = yesterday;
   for (const [a, b] of [["startDate", "endDate"], ["fromDate", "toDate"], ["fromDate", "untilDate"]] as const)
-    if (a in shape && b in shape) Object.assign(p, { [a]: monthAgo, [b]: yesterday });
+    if (a in shape && b in shape) Object.assign(p, { [a]: monthAgo, [b]: today });
   return p;
 };
 
