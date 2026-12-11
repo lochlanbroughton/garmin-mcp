@@ -124,7 +124,7 @@ src/
   tools/<domain>.ts  resources/  prompts/
   lib/{errors,log,dates,untrusted}.ts
 apps/                       MCP Apps UI (Web Components + Vite)
-  components/               custom elements composed from @ui-sdk/web components (+ local SVG charts)
+  components/               custom elements composed from @ui-sdk/web components (+ uPlot chart wrappers)
   styles.css                @ui-sdk/core/layer.css, then Tailwind; theme from host CSS vars
   src/{trends,activity,sleep}/main.ts
   vite.config.ts            vite-plugin-singlefile → dist/*.html → Worker ASSETS
@@ -144,7 +144,12 @@ The UI uses Vercel's **UI SDK** ([docs](https://ui-sdk.dev/docs), source vercel-
   - Style from `data-slot` and state attributes (`data-open`, `data-pressed`).
   - Map host theme variables from `host-context-changed` onto CSS variables.
   - `@ui-sdk/core/web.css` gives a default look while prototyping.
-- **Charts:** UI SDK ships none. Use a small SVG chart layer, either visx or hand-rolled d3-scale/d3-shape, so the bundle stays small. UI SDK handles the controls around the charts: range Tabs/ToggleGroup, Slider for the brush, Tooltip/Popover for points, Select for the metric.
+- **Charts:** use **[uPlot](https://github.com/leeoniya/uPlot)** (decided 2026-12-11). UI SDK ships no charts.
+  - uPlot is MIT-licensed, about 45 KB minified, has no dependencies and no framework, and renders to canvas.
+  - It has built-in cursor sync across charts (`cursor.sync`), drag-to-zoom, bands, multiple axes and stepped paths.
+  - Wrap it in one `<garmin-chart>` custom element that takes the theme from host CSS variables and resizes with a `ResizeObserver`.
+  - UI SDK handles the controls around the charts: Tabs or Segmented control for range, Tooltip or Popover for points, Select for the metric.
+  - The route map stays a plain SVG track.
 - **Map:** an SVG route track with no tile host, so the default CSP holds.
 - **Agent-ready:** UI SDK's agent tools/WebMCP layer (`createAgent`) is optional. In Claude, the MCP Apps bridge handles the agent side.
 - **Bridge:** `App` from `@modelcontextprotocol/ext-apps` covers `tools/call`, `ui/update-model-context`, `ui/message` and host context.
@@ -185,11 +190,11 @@ The UI uses Vercel's **UI SDK** ([docs](https://ui-sdk.dev/docs), source vercel-
 
 | M | Deliverables | Exit criteria |
 |---|---|---|
-| **M0 Spike** | A throwaway Worker that exchanges the key and calls 3 GETs and a FIT download+parse, measuring CPU ms. A Vite + UI SDK single-file bundle with one chart, rendered in Claude as a `ui://` resource. | Personal API works from Cloudflare. Free plan is enough (or Paid is chosen). FIT field completeness is known. UI SDK bundle renders and works with the keyboard inside Claude. Results go in `docs/spike.md`. |
+| **M0 Spike** | A throwaway Worker that exchanges the key and calls 3 GETs and a FIT download+parse, measuring CPU ms. A Vite + UI SDK + uPlot single-file bundle with one chart, rendered in Claude as a `ui://` resource. | Personal API works from Cloudflare. Free plan is enough (or Paid is chosen). FIT field completeness is known. UI SDK bundle renders and works with the keyboard inside Claude. Results go in `docs/spike.md`. |
 | **M1 Skeleton + auth** | OAuthProvider, `/authorize` (password, TOTP, consent, rate limit), CIMD + DCR, the vault, `/admin` key upload, cron, `garmin_connection_status`, CI + preview | Connects from claude.ai, Desktop and Claude Code. Inspector passes. |
 | **M2 Data tools** | `GarminClient`, normalizers, cache, all 19 data tools, FIT-derived streams | Every Personal API endpoint is covered and has fixtures. The expiry warning works. |
 | **M3 Composites, resources, prompts** | The 4 composites, `garmin://` resources, 6 prompts | The weekly review and recovery check prompts work end to end in Claude. |
-| **M4 MCP Apps** | Apps workspace, chart layer, and A2 trends dashboard, A1 activity viewer and A3 sleep hypnogram | All three render in claude.ai and Desktop. The tools still work without the UI. |
+| **M4 MCP Apps** | Apps workspace, `<garmin-chart>` uPlot wrapper, and A2 trends dashboard, A1 activity viewer and A3 sleep hypnogram | All three render in claude.ai and Desktop. The tools still work without the UI. |
 | **M5 Hardening** | Abuse tests, a key-rotation runbook, alerts on `key_invalid`, the README and setup guide, a fixture re-record job | A fresh deploy from the README takes under 30 min. A grep test finds no health data in logs. |
 
 ## 9. Risks
@@ -212,7 +217,8 @@ The UI uses Vercel's **UI SDK** ([docs](https://ui-sdk.dev/docs), source vercel-
 **Decided (2026-12-11)**
 - Personal API only.
 - MCP Apps: A2 trends, A1 activity viewer and A3 sleep.
-- UI built with Vercel's UI SDK (ui-sdk.dev).
+- UI built with Vercel's UI SDK (ui-sdk.dev) Web Components.
+- Charts: uPlot.
 
 **Open (defaults in bold)**
 1. Workers plan: **start Free, decide at M0**.

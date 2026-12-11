@@ -64,13 +64,13 @@ There are **23 read-only tools**: 19 data tools (one of them is the status tool)
 
 ## 4. MCP Apps (decided: A2, A1, A3)
 
-All three apps are built with Vercel's UI SDK for Web Components (`@ui-sdk/web`), plus a small SVG chart layer, and bundled as single files. See [PLAN.md §5](PLAN.md#5-mcp-apps-ui-stack).
+All three apps are built with Vercel's UI SDK for Web Components (`@ui-sdk/web`), plus [uPlot](https://github.com/leeoniya/uPlot) charts, and bundled as single files. See [PLAN.md §5](PLAN.md#5-mcp-apps-ui-stack).
 
 | App | Attaches to | Shows | Interactivity | UI building blocks |
 |---|---|---|---|---|
-| **A2 Recovery & trends dashboard** | `garmin_trends_get`, `garmin_daily_overview` | HRV with a baseline band, RHR, sleep score, body battery and stress on a shared axis; marks hard sessions | A 7/30/90-day toggle that calls `garmin_trends_get`. `ui/update-model-context` sends the selected window back to Claude. | SVG charts; UI SDK Tabs (range), Tooltip, Select (metric), Segmented control |
-| **A1 Activity viewer** | `garmin_activity_get`, `garmin_activity_streams_get` | The route as an SVG track; HR, pace, elevation and power charts with a cursor synced to the map; laps table; zone bars | Brush to zoom, which loads full resolution through the app-only `garmin_ui_streams_page` tool (`visibility: ["app"]`) | SVG charts + map; UI SDK Slider (brush), Tabs, Tooltip; laps table |
-| **A3 Sleep hypnogram** | `garmin_sleep_get` | A sleep-stage timeline with HR, HRV, SpO2 and respiration overlays, and a score breakdown | Previous and next night | SVG hypnogram; UI SDK Toolbar (prev/next), Tooltip, Segmented control (overlays) |
+| **A2 Recovery & trends dashboard** | `garmin_trends_get`, `garmin_daily_overview` | HRV with a baseline band, RHR, sleep score, body battery and stress on a shared axis; marks hard sessions | A 7/30/90-day toggle that calls `garmin_trends_get`. `ui/update-model-context` sends the selected window back to Claude. | uPlot (bands for HRV baseline, multi-axis); UI SDK Tabs (range), Tooltip, Select (metric), Segmented control |
+| **A1 Activity viewer** | `garmin_activity_get`, `garmin_activity_streams_get` | The route as an SVG track; HR, pace, elevation and power charts with a cursor synced to the map; laps table; zone bars | Brush to zoom, which loads full resolution through the app-only `garmin_ui_streams_page` tool (`visibility: ["app"]`) | uPlot stacked charts with `cursor.sync` and drag-zoom, SVG map; UI SDK Slider (brush), Tabs, Tooltip; laps table |
+| **A3 Sleep hypnogram** | `garmin_sleep_get` | A sleep-stage timeline with HR, HRV, SpO2 and respiration overlays, and a score breakdown | Previous and next night | uPlot stepped hypnogram + overlays; UI SDK Toolbar (prev/next), Tooltip, Segmented control (overlays) |
 
 **Later candidates, not planned:**
 - A6 Daily overview card
