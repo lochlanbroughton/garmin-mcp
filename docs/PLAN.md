@@ -1,226 +1,214 @@
 # Garmin MCP: implementation plan
 
-A personal, single-user remote MCP server on Cloudflare Workers that exposes all reachable Garmin Connect data, for claude.ai, Claude Desktop and Claude Code.
+A personal, single-user remote MCP server on Cloudflare Workers. It exposes all of Garmin's **official Personal API** to claude.ai, Claude Desktop and Claude Code.
 
-- Tool surface and MCP Apps candidates: [TOOLS.md](TOOLS.md)
-- Research behind this plan (Dec 2026): [research/](research/)
+- Tool surface and MCP Apps: [TOOLS.md](TOOLS.md)
+- Research (Dec 2026): [research/](research/)
 
 ## TL;DR
 
-- **Backends.** The core is Garmin's official **Personal API** (Oct 2026). It needs only a self-serve key, works from Workers and is read-only (~26 GETs). An optional **extended** backend uses the unofficial connectapi with a DI OAuth2 refresh token from a *local* login. It unlocks writes, training status/readiness, devices, gear, workouts, calendar, courses and more.
-- **Stack.**
-  - TypeScript Worker, `createMcpHandler` plus `@modelcontextprotocol/server` v2. `McpAgent` is deprecated.
-  - `@cloudflare/workers-oauth-provider` 1.x with your own password + TOTP login page.
-  - One SQLite Durable Object as the credential vault, refresh lock and cache. A cron job runs every 6 h.
-- **Biggest risk.** It is untested whether Garmin accepts connectapi/diauth calls from Cloudflare egress. **M0 is a spike that decides this** before we build extended mode.
-- **Tools.** 54 core tools: 29 read, 4 composite, 21 write. About 22 tools work in Personal-only mode.
-- **MCP Apps.** Chosen for M5: the trends dashboard, the activity viewer and the sleep hypnogram. The other 7 candidates stay TBC.
+- **Garmin access:** the official **Personal API** only (Lochlan, 2026-12-11).
+  - You generate a key in Garmin Connect, and the server exchanges it for a 24 h bearer token.
+  - It is read-only, has about 26 GET endpoints, and works over plain HTTPS from Workers.
+  - The unofficial connectapi is out of scope. That means no writes, and no training readiness/status, devices, gear, workouts, calendar or courses.
+- **Stack**
+  - A TypeScript Worker using `createMcpHandler` and `@modelcontextprotocol/server` v2.
+  - `@cloudflare/workers-oauth-provider` 1.x, with your own password + TOTP login page.
+  - One SQLite Durable Object as the key vault and cache.
+  - A daily cron job.
+- **Tools:** 23 read-only tools (19 data tools, including status, and 4 composites), plus resources and prompts.
+- **MCP Apps (decided):**
+  - The three apps are the trends dashboard, the activity viewer and the sleep hypnogram.
+  - The UI uses Vercel's AI SDK UI stack: AI Elements on shadcn/ui and React. It is bundled into single-file `ui://` resources.
+  - Repo skills are in `.claude/skills/{ai-sdk,ai-elements}`.
 
 ## 1. Architecture
 
 | Component | Role |
 |---|---|
-| Worker `src/index.ts` | `OAuthProvider` wraps everything. `apiRoute: "/mcp"` goes to the `createMcpHandler(factory)` handler. `defaultHandler` serves `/authorize`, `/admin/*` and `/healthz`. |
-| MCP server factory | Builds a fresh `McpServer` for each request (stateless, works with 2025-era and 2026-07-28 clients). It registers tools by capability and scope. |
-| `GarminVault` DO (SQLite, `idFromName("garmin")`) | Encrypted credentials, single-flight token refresh, health state, response cache, idempotency keys, audit log |
-| `OAUTH_KV` | OAuthProvider clients, grants and tokens (hashed) |
+| Worker `src/index.ts` | `OAuthProvider` wraps everything. `apiRoute: "/mcp"` goes to the `createMcpHandler(factory)` handler. `defaultHandler` handles `/authorize`, `/admin/*` and `/healthz`. |
+| MCP server factory | Creates a fresh `McpServer` for each request, so it is stateless and works with both 2025-era and 2026-07-28 clients. |
+| `GarminVault` DO (SQLite, `idFromName("garmin")`) | Holds the encrypted Personal API key and its expiry, the cached bearer token with single-flight re-exchange, health state, and the response cache. |
+| `OAUTH_KV` | OAuthProvider clients, grants and tokens (stored hashed) |
 | `RATE_LIMITER` binding | Rate limits for `/authorize`, `/admin` and `/mcp` |
-| Cron `0 */6 * * *` | Proactive refresh, health probe, key-expiry check, `purgeExpiredData()`, cache GC |
-| `ASSETS` | Single-file MCP Apps HTML |
+| Cron `0 6 * * *` | Key-expiry check, health probe, `purgeExpiredData()` and cache GC |
+| `ASSETS` | MCP Apps single-file HTML bundles |
 
 ```
 Claude (web/Desktop/Code)
    │ 401 → PRM → CIMD/DCR → /authorize (pw+TOTP+consent) → token
    ▼
-Worker: OAuthProvider ──/mcp──▶ createMcpHandler(factory(scopes, caps))
-                                    │ tool handler
-                                    ▼
-                              GarminClient (router)
-                         ┌──────────┴───────────┐
-                 PersonalProvider        ExtendedProvider
-                         └──── GarminVault DO ──┘  getAccessToken() / cache / health
-                                    │ fetch (fixed UA)
-             personal.connectapi.garmin.com   connectapi.garmin.com + diauth
+Worker: OAuthProvider ──/mcp──▶ createMcpHandler(factory)
+                                   │ tool handler
+                                   ▼
+                             GarminClient ──getBearer()/cache──▶ GarminVault DO
+                                   │ fetch
+                                   ▼
+                 personal.connectapi.garmin.com (.cn if GARMIN_REGION=cn)
 ```
 
-The DO only issues tokens and holds the cache. Garmin calls go out directly from the Worker, so the DO never becomes a throughput bottleneck.
+## 2. Garmin client
 
-## 2. Garmin backend strategy
-
-**Interface.** `GarminClient.get(endpointKey, params, opts)` and `.write(endpointKey, body)`. `src/garmin/routes.ts` maps each `endpointKey` (e.g. `sleep.daily`) to `{ personal?, extended?, ttl, maxRangeDays, normalize }`.
-
-**Providers**
-- **Personal (core)**
-  - The key (encrypted) and its expiry are uploaded through `/admin`.
-  - The key is exchanged for a 24 h JWT, cached until `exp − 10 min`.
-  - A 401 triggers one re-exchange. If the exchange itself returns 401/403, the state becomes `key_invalid`.
-- **Extended (optional, off by default)**
-  - A local CLI uploads the DI access and refresh tokens. Refresh goes through `diauth` with `grant_type=refresh_token`.
-  - The rotated refresh token is **persisted before use**.
-  - Requests carry fixed mobile headers.
-  - It **never logs in from the Worker**.
-
-**Routing**
-- Use Personal when the endpoint exists there and the backend is healthy.
-- Otherwise use extended, if it is enabled and healthy or degraded.
-- Fall back only on `unsupported`, never on data errors.
-
-**Capability flags.** `caps = {personal, extended, writes}` is read from the DO and cached for 60 s. A tool is registered only if its backends are available. `garmin_connection_status` is always registered. Tool ordering is deterministic.
-
-**Health states.** `unconfigured → healthy ⇄ degraded → auth_failed | key_expired | blocked`.
+- **Auth**
+  - Exchange the key with `POST /personalapitoken-service/personal-api/personal-api-key/token` and the header `Authorization: ApiKey <key>`. The result is a JWT.
+  - Cache the JWT until `exp − 10 min`, with single-flight re-exchange in the DO.
+  - On a 401, re-exchange once. If the exchange itself returns 401/403, set the state to `key_invalid`.
+- **Routes:** `src/garmin/routes.ts` maps each `endpointKey` to `{ path, ttl, maxRangeDays, normalize }`.
+- **Range chunking:** dailysummaries 365 d; steps and stress 28 d; sleep, HRV, body battery and hydration 31 d. Calls run in sequence, with at most 40 subrequests per tool call (the free plan allows 50).
+- **Health states:** `unconfigured → healthy ⇄ degraded → key_invalid | key_expired`.
 
 | Upstream | Action |
 |---|---|
-| 401 | Refresh or re-exchange once, then `auth_failed` with an actionable error |
-| 403 (CF challenge / HTML) | `blocked`, provider disabled for 6 h |
-| 429 | **Never retry.** Honour `Retry-After`, else back off 15 min doubling to 6 h, and fail fast meanwhile |
-| 5xx / timeout | One jittered retry. Three failures in 10 min → `degraded` |
+| 401 | Re-exchange once, then `key_invalid`, with an actionable error |
+| 429 | **Never retry.** Honour `Retry-After`. If there is none, back off for 15 min, doubling up to 6 h. |
+| 5xx / timeout | One retry with jitter. After 3 failures in 10 min, set `degraded`. |
 
-**Call limits.** Calls run sequentially. Ranges are chunked by `maxRangeDays` (28, 31 or 365 days). Each tool call is capped at 40 subrequests, under the free plan's 50.
-
-**Cache (DO SQLite)**
+**Cache TTLs (DO SQLite)**
 
 | Data | TTL |
 |---|---|
-| Profile, zones, types | 24 h |
-| Today / intraday | 5 min |
-| Days D-2 and older | 7 d |
-| Activity details | 30 d |
+| Profile, zones, activity types | 24 h |
+| Today | 5 min |
+| D-2 and older | 7 d |
+| Activity detail / FIT-derived | 30 d |
 | Lists | 10 min |
 
-Writes invalidate cache entries by prefix. `fresh=true` bypasses the cache. FIT files are parsed on demand and not cached.
+`fresh=true` bypasses the cache.
+
+- **FIT:** `/download-service/files/activity/{id}` returns a ZIP. The server unzips it, then parses it with `@garmin/fitsdk`. It derives laps, zones and streams, and downsamples them with LTTB. Proprietary fields may have been stripped; this gets verified in M0.
 
 ## 3. Auth & secrets
 
-**MCP client auth**
-- `OAuthProvider` serves PRM with `resource` and supports **CIMD** (`global_fetch_strictly_public` flag) and DCR.
-- Access tokens last 1 h. Refresh tokens rotate, with a 30-day idle TTL.
-- `/authorize` is a server-rendered page:
-  - PBKDF2 password check plus TOTP (±1 step), using constant-time comparison.
-  - Rate limit of 5 attempts per 10 min per IP.
-  - Consent screen showing client name, redirect URI and scopes.
-  - `__Host-` CSRF cookie, single-use 5-minute `state`, `frame-ancestors 'none'`.
-- **Scopes**
-  - `garmin:read` is the default.
-  - `garmin:write` must be ticked explicitly at consent and also needs `WRITES_ENABLED=true`.
-  - Write tools are registered only for tokens that carry the write scope.
-- Callbacks: `https://claude.ai/api/mcp/auth_callback` and loopback for Claude Code.
+- **OAuthProvider**
+  - Protected resource metadata (PRM) with `resource`.
+  - Client registration through CIMD (needs the `global_fetch_strictly_public` flag) and DCR.
+  - 1 h access tokens. Refresh tokens rotate and expire after 30 days idle.
+  - Callbacks: `https://claude.ai/api/mcp/auth_callback` and loopback for Claude Code.
+- **`/authorize`**
+  - PBKDF2 password + TOTP (±1 step), compared in constant time.
+  - At most 5 attempts per 10 min per IP.
+  - A consent screen showing the client and its redirect.
+  - `__Host-` CSRF cookie, single-use `state`, `frame-ancestors 'none'`.
+- **Scope:** a single scope, `garmin:read`.
 
 **Secrets**
 
 | Secret | Purpose |
 |---|---|
-| `OWNER_PASSWORD_HASH` | PBKDF2 hash with salt |
+| `OWNER_PASSWORD_HASH` | PBKDF2 hash and salt |
 | `OWNER_TOTP_SECRET` | Base32 TOTP seed |
-| `VAULT_ENC_KEY` | AES-256-GCM key for DO blobs |
+| `VAULT_ENC_KEY` | AES-256-GCM key for the DO |
 | `COOKIE_SIGNING_KEY` | CSRF and admin session cookies |
-| `ADMIN_API_TOKEN` | Used by the login CLI to upload DI tokens |
 
-Vars: `EXTENDED_ENABLED`, `WRITES_ENABLED`, `RAW_GET_ENABLED`, `GARMIN_REGION` (`com` or `cn`), `ALLOWED_ORIGINS`.
+Vars: `GARMIN_REGION` (`com` or `cn`), `ALLOWED_ORIGINS`.
 
-**Vault.** DO table `credentials(provider, ciphertext, iv, key_version, expires_at, updated_at)`. Encryption is AES-GCM with a random IV and AAD set to the provider. `key_version` allows key rotation.
-
-**Admin**
-- `/admin` is a page behind password + TOTP with a 15-minute session. It shows status, key expiry and backend health. From there you can paste the Personal API key and its expiry, toggle extended mode, and wipe the cache or credentials.
-- `POST /admin/api/extended-tokens` takes `ADMIN_API_TOKEN` plus an HMAC timestamp, and is used by the CLI.
-
-**Key expiry.** Cron flags the key 14 days before it expires. The warning appears in `garmin_connection_status`, as a one-line footer on tool results, and as a banner in `/admin`.
+- **Vault:** `credentials(ciphertext, iv, key_version, key_expires_at, updated_at)`, encrypted with AES-GCM using a random IV.
+- **`/admin`** (password + TOTP, 15 min session)
+  - Shows status, key expiry and health.
+  - Lets you paste a new Personal API key with its expiry date, and wipe the cache or the key.
+- **Key expiry:** the cron flags the key 14 days before it expires. The warning shows in `garmin_connection_status`, as a one-line footer on tool results, and as an `/admin` banner.
 
 ## 4. Repo layout
 
 ```
+.claude/skills/{ai-sdk,ai-elements}/   Vercel skills (skills-lock.json pins them)
 src/
   index.ts                  OAuthProvider wiring, scheduled handler
-  server/factory.ts         McpServer per request; capability/scope registration
+  server/factory.ts         McpServer per request
   server/register.ts        defineTool(): annotations, zod in/out schemas, error mapping
   auth/{authorize,totp,password,ratelimit}.ts  auth/consent.html.ts
   admin/{routes.ts,ui.html.ts}
-  vault/GarminVault.ts      DO: credentials, single-flight refresh, health, cache, audit
-  vault/crypto.ts
-  garmin/client.ts          router + chunking + cache
-  garmin/routes.ts          endpointKey → {personal, extended, ttl, maxRangeDays}
-  garmin/personal/{auth,provider}.ts
-  garmin/extended/{auth,provider,headers}.ts
+  vault/{GarminVault.ts,crypto.ts}
+  garmin/{client.ts,routes.ts,auth.ts,fit.ts}
   garmin/normalize/{units,time,activity,sleep,...}.ts
-  garmin/fit.ts             @garmin/fitsdk parse, summarise, downsample (LTTB)
-  tools/<domain>.ts         one file per TOOLS.md domain
-  resources/  prompts/
-  apps/<app>/{index.html,main.ts}   Vite + vite-plugin-singlefile → dist/apps → ASSETS
+  tools/<domain>.ts  resources/  prompts/
   lib/{errors,log,dates,untrusted}.ts
-scripts/garmin-login/       Python (uv), pins garminconnect==0.3.x; login → upload → delete local copy
+apps/                       MCP Apps UI workspace (React + Vite)
+  components/ui/            shadcn/ui
+  components/ai-elements/   AI Elements components, added via `npx ai-elements@latest add …`
+  src/{trends,activity,sleep}/main.tsx
+  vite.config.ts            vite-plugin-singlefile → dist/*.html → Worker ASSETS
 scripts/record-fixtures/    local-only, redacting recorder
 tests/{unit,contract,fixtures,smoke}/
 wrangler.jsonc  vitest.config.ts  .dev.vars.example
 .github/workflows/{ci.yml,deploy.yml}
-docs/{PLAN.md,TOOLS.md,research/,runbook.md,spike.md}
 ```
 
-The login CLI is written in Python because python-garminconnect is the only maintained login implementation, and it handles TLS impersonation and MFA. The CLI deletes its local token copy after uploading, because refresh tokens rotate.
+## 5. MCP Apps UI stack
 
-## 5. Conventions
+The decision is to use the **Vercel UI SDK**. I read that as Vercel's AI SDK UI stack: **AI Elements** components on shadcn/ui and React. Its official skills are `vercel/ai-elements` and `vercel/ai`, and both are installed under `.claude/skills/`.
 
-- **Names.** `garmin_<domain>_<action>`, at most 64 characters.
-- **Annotations.** Every tool sets `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint: true`. Deletes and setting or zone changes are `destructiveHint: true`.
-- **`response_format`.** `concise` (default) or `detailed`. Time series are downsampled with `max_points`, default 200.
+- **Inside the app iframe:** React with Tailwind, shadcn/ui, and AI Elements components where they fit.
+  - AI Elements: Panel, Artifact, Tool, Shimmer for loading states, Suggestion for follow-up prompts, and Sources.
+  - Charts: shadcn Charts (Recharts).
+  - Map: an SVG track, with no tile host, so the default CSP holds.
+- **Bridge:** `App` from `@modelcontextprotocol/ext-apps`. It covers `tools/call`, `ui/update-model-context`, `ui/message` and host theme from `host-context-changed`. Host theme variables map onto shadcn CSS variables.
+- **Build:** Vite with `vite-plugin-singlefile` produces one HTML file per app. The Worker serves each one from ASSETS as `ui://garmin/{trends,activity,sleep}`, with `text/html;profile=mcp-app`. Each bundle must stay under ~500 KB gzipped.
+- **AI SDK host side (dev only):** `@ai-sdk/mcp` (`createMCPClient` + `mcpAppClientCapabilities`, `readMCPAppResource`) and `experimental_MCPAppRenderer` from `@ai-sdk/react`. They power a small local test host in `apps/dev-host`, so the apps can be tested outside Claude ([guide](https://vercel.com/kb/guide/ai-sdk-mcp-apps)).
+- **Caveat:** the AI Elements docs assume Next.js plus the AI SDK. The components are copied in as source on top of shadcn, so Vite should work, but this has to be verified in M0. If it doesn't, use plain shadcn/ui and keep AI Elements only where it applies.
+
+## 6. Conventions
+
+- **Names:** `garmin_<domain>_<action>`, 64 characters or fewer.
+- **Annotations:** every tool sets `title`, `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true` and `openWorldHint: true`.
+- **Output format**
+  - `response_format`: `concise` (default) or `detailed`.
+  - `max_points` defaults to 200.
+  - Each tool has a zod `outputSchema` and returns `structuredContent`, plus the same JSON as text.
 - **Dates**
-  - Inputs are `YYYY-MM-DD` or the presets `today`, `yesterday`, `last_7_days` and `last_30_days`, resolved in the profile's timezone.
-  - Outputs are ISO 8601 with an offset, plus the local `date`.
-  - Clamping is always reported.
-- **Lists.** `limit` (default 20, max 100) plus an opaque `cursor`. Responses include `next_cursor`.
-- **Units.** Metric with units in field names (`weight_kg`), converted from Garmin's units (g → kg, m/s → pace). Imperial is used only if the profile's `measurementSystem` asks for it, and the raw values are kept.
-- **Output.** Every tool has an `outputSchema` (zod) and returns `structuredContent` plus the same JSON as text.
-- **Errors.** `isError: true` with an error code and the fix, e.g. `AUTH_EXPIRED` (upload a new key at /admin), `RATE_LIMITED` (with retry_after), `BACKEND_UNAVAILABLE`, `UNSUPPORTED_ON_BACKEND`, `RANGE_TOO_LARGE` or `NOT_FOUND`.
-- **Untrusted text.** Activity, workout and course names, plus notes, go in a `user_text` field labelled as user data, truncated to 500 characters.
-- **Logging.** Logs contain `cid`, `tool`, `endpointKey`, `backend`, `status`, `latency_ms` and `cache_hit`, and **never** bodies, tokens or health values.
+  - Inputs are `YYYY-MM-DD` or the presets `today`, `yesterday`, `last_7_days` and `last_30_days`, in the profile's timezone.
+  - Outputs are ISO 8601 with an offset, plus a local `date`.
+  - When a range is clamped, the response says so.
+- **Lists:** `limit` (default 20, max 100), with an opaque `cursor` and `next_cursor`.
+- **Units:** metric, with the unit in the field name (`weight_kg`; Garmin sends grams). Imperial only if the profile's `measurementSystem` asks for it, and the raw values are kept.
+- **Errors:** `isError` with a code and a fix: `KEY_INVALID`, `KEY_EXPIRED`, `RATE_LIMITED`, `BACKEND_UNAVAILABLE`, `RANGE_TOO_LARGE` or `NOT_FOUND`.
+- **Untrusted text:** activity names and notes go in `user_text`, labelled as data and capped at 500 characters.
+- **Logging:** `cid`, `tool`, `endpointKey`, `status`, `latency_ms` and `cache_hit`. **Never** bodies, tokens or health values.
 
-## 6. Testing & CI
+## 7. Testing & CI
 
-- **Unit tests** use vitest and `@cloudflare/vitest-pool-workers`, with a real DO/KV in Miniflare and `fetchMock` fixtures. They cover normalizers, routing, chunking, cache TTLs, health transitions, the never-retry-429 rule, crypto, TOTP and the authorize flow.
-- **Contract tests**
-  - Recorded locally, with redacted fixtures.
-  - Validated with zod.
-  - Re-recorded monthly to catch drift.
-- **Smoke tests** run `npx @modelcontextprotocol/inspector --cli <url>/mcp --transport http`. They check `tools/list`, which must be deterministic and fully annotated, plus `garmin_connection_status` and one read.
-- **CI** runs typecheck, lint, unit tests, the apps build and `wrangler deploy --dry-run`.
-- **Deploy**
-  - `cloudflare/wrangler-action` deploys a preview env for each PR, with separate DO/KV/secrets and Personal API only.
-  - Prod deploys on tags from `main`, followed by a smoke test.
+- **Unit:** vitest with `@cloudflare/vitest-pool-workers` and `fetchMock` fixtures. Covers normalizers, chunking, caching, health states, the never-retry-429 rule, crypto, TOTP, authorize and FIT parsing.
+- **Contract:** redacted fixtures recorded locally, validated with zod and re-recorded monthly.
+- **Apps:** component tests with vitest and Testing Library, plus a Playwright screenshot of each bundle in the AI SDK dev host.
+- **Smoke:** `npx @modelcontextprotocol/inspector --cli <url>/mcp --transport http`. `tools/list` must be deterministic and fully annotated.
+- **CI:** typecheck, lint, unit tests, the apps build and `wrangler deploy --dry-run`. `cloudflare/wrangler-action` deploys a preview environment per PR, and production on tags.
 
-## 7. Milestones
+## 8. Milestones
 
 | M | Deliverables | Exit criteria |
 |---|---|---|
-| **M0 Spike** | A throwaway Worker that does the Personal key exchange plus 3 GETs, plus a DI refresh and connectapi GETs using tokens from a CLI prototype. It also measures CPU ms per call and for FIT parsing. | **Decision gate**, written up in `docs/spike.md`: (1) the Personal API works from CF (required); (2) extended works from CF, otherwise use a local refresh relay or drop it; (3) choose the Free or Paid plan. |
-| **M1 Skeleton + auth** | OAuthProvider, `/authorize` (pw + TOTP + consent + rate limit), CIMD + DCR, GarminVault + crypto, `/admin` key upload, cron, `garmin_connection_status`, CI + preview | The server connects from claude.ai, Desktop and Claude Code. Inspector passes. A bad TOTP gets rate-limited. |
-| **M2 Personal reads** | `GarminClient` + PersonalProvider, normalizers, cache, every Personal-mode tool (about 22) including the composites and FIT-derived streams | Every Personal endpoint is covered and has fixtures. The expiry warning works. |
-| **M3 Extended reads** | Login CLI, token upload, ExtendedProvider, health and backoff, all E-only read tools | Token rotation survives 7 days unattended. Tools disappear cleanly when extended mode is off or blocked. |
-| **M4 Writes** | `garmin:write` scope and consent checkbox, `WRITES_ENABLED`, 21 write tools, dry runs, idempotency keys, audit log, cache invalidation | Every write has the right hints and an audit row. A read-only token never sees write tools. |
-| **M5 MCP Apps** | Vite single-file pipeline into ASSETS, `registerAppResource`/`registerAppTool`, CSP, the chosen top 3 apps | Apps render in claude.ai, Desktop and MCPJam. The tools stay useful without the UI. |
-| **M6 Hardening** | Abuse tests, a key-rotation runbook, alerting on `blocked` and `auth_failed`, README and setup guide, a fixture re-record job | A fresh deploy from the README takes under 30 min. A grep test shows no health data in logs. |
+| **M0 Spike** | A throwaway Worker that exchanges the key and calls 3 GETs and a FIT download+parse, measuring CPU ms. A Vite + shadcn + AI Elements single-file bundle rendered in Claude as a `ui://` resource. | Personal API works from Cloudflare. Free plan is enough (or Paid is chosen). FIT field completeness is known. AI Elements builds in Vite and renders in Claude. Results go in `docs/spike.md`. |
+| **M1 Skeleton + auth** | OAuthProvider, `/authorize` (password, TOTP, consent, rate limit), CIMD + DCR, the vault, `/admin` key upload, cron, `garmin_connection_status`, CI + preview | Connects from claude.ai, Desktop and Claude Code. Inspector passes. |
+| **M2 Data tools** | `GarminClient`, normalizers, cache, all 19 data tools, FIT-derived streams | Every Personal API endpoint is covered and has fixtures. The expiry warning works. |
+| **M3 Composites, resources, prompts** | The 4 composites, `garmin://` resources, 6 prompts | The weekly review and recovery check prompts work end to end in Claude. |
+| **M4 MCP Apps** | Apps workspace, the dev host, and A2 trends dashboard, A1 activity viewer and A3 sleep hypnogram | All three render in claude.ai and Desktop. The tools still work without the UI. |
+| **M5 Hardening** | Abuse tests, a key-rotation runbook, alerts on `key_invalid`, the README and setup guide, a fixture re-record job | A fresh deploy from the README takes under 30 min. A grep test finds no health data in logs. |
 
-## 8. Risks
+## 9. Risks
 
 | Risk | Mitigation |
 |---|---|
-| Garmin rejects CF egress for connectapi/diauth | The M0 gate. Fallbacks are a local refresh relay, a home relay behind Cloudflare Tunnel, or Personal-only. |
-| Garmin account blocked | No logins from the Worker, sequential calls, aggressive caching, never retry 429. |
-| Refresh token rotation race | Single-flight refresh in the DO, persisting before use. The CLI deletes its local copy. |
-| Personal key expires silently | Store the expiry, warn at 14 days, use 1-year keys. |
-| Unofficial API ToS or breakage | Extended mode is off by default and isolated. Contract tests catch drift. The core uses the sanctioned API. |
-| Garmin's Oct 2026 terms may restrict AI use (unconfirmed) | Read the Personal API key terms when creating the key. |
-| SDK v2 or ext-apps immaturity on Workers | Pin versions. M5 is isolated. |
-| Free-plan CPU and subrequest limits (FIT parsing) | Measure in M0. Downsample. Upgrade to the $5 plan if needed. |
-| Prompt injection via free text | `user_text` labelling. Writes are gated by scope, flag and hints. |
-| Credential theft | Password + TOTP, AES-GCM vault, hashed OAuth tokens, rate limits, no token passthrough. |
+| Personal API key expires without warning | Store the expiry, warn at 14 days, use 1-year keys |
+| The API is new and may change | Contract tests and a monthly re-record |
+| Personal API rate limits are unpublished | Sequential calls, aggressive caching, never retry 429 |
+| FIT files have proprietary fields stripped | Check in M0. Document which fields are missing. Activity viewer falls back to summary data. |
+| Garmin's Oct 2026 terms may restrict AI use (unconfirmed) | Read the key's terms when creating it |
+| AI Elements is built for Next.js | Verify in the M0 spike. Fall back to plain shadcn/ui. |
+| SDK v2 or ext-apps immaturity on Workers | Pin versions. Apps are isolated in M4. |
+| Free-plan CPU limits on FIT parsing | Measure in M0. Downsample. Paid plan ($5) if needed. |
+| Prompt injection via free text | `user_text` labelling. All tools are read-only. |
+| Credential theft | Password + TOTP, AES-GCM vault, hashed OAuth tokens, rate limits, no token passthrough |
 
-## 9. Open decisions (defaults in bold)
+## 10. Decisions
 
-1. ~~MCP Apps~~ **Decided (2026-12-11): A2 trends dashboard, A1 activity viewer, A3 sleep hypnogram** for M5.
-2. **Extended (unofficial) backend.** **Build it, off by default, and enable it only if M0 passes.**
-3. **Writes.** **Ship them in M4, with `WRITES_ENABLED=false` in prod until you opt in.**
-4. **`garmin_raw_get` escape hatch.** **Build it behind `RAW_GET_ENABLED`, off by default.**
-5. **Workers plan.** **Start on Free and decide at M0.**
-6. **Login factor.** **Password + TOTP, with passkeys later.**
-7. **Domain.** **A custom domain `garmin-mcp.<your-domain>` from M1**, so the connector URL stays stable.
-8. **Personal API key lifetime.** **1 year.**
-9. **Units.** **Follow the profile's `measurementSystem`, keeping raw metric values in `structuredContent`.**
+**Decided (2026-12-11)**
+- Personal API only.
+- MCP Apps: A2 trends, A1 activity viewer and A3 sleep.
+- UI built with Vercel AI Elements/shadcn.
+
+**Open (defaults in bold)**
+1. Workers plan: **start Free, decide at M0**.
+2. Login factor: **password + TOTP**, passkeys later.
+3. Domain: **custom domain `garmin-mcp.<your-domain>` from M1**.
+4. Key lifetime: **1 year**.
+5. Units: **follow the profile's `measurementSystem`**.
