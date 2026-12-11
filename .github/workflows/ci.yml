@@ -15,4 +15,5 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: mkdir -p apps/dist && npx wrangler deploy --dry-run --outdir /tmp/wrangler-out
+      - run: npm run build:apps
+      - run: npx wrangler deploy --dry-run --outdir /tmp/wrangler-out

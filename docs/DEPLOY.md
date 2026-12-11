@@ -14,7 +14,7 @@ A single-user Worker on your own Cloudflare account. Allow about 20 minutes.
 ```bash
 npm ci
 npx wrangler kv namespace create OAUTH_KV        # paste the id into wrangler.jsonc
-npm run build:apps                                # MCP Apps bundles → apps/dist (from the Apps PR)
+npm run build:apps                                # MCP Apps bundles → apps/dist (npm run deploy does this too)
 ```
 
 If you serve from a custom domain, add a `routes` entry to `wrangler.jsonc` (for example `{ "pattern": "garmin-mcp.example.com", "custom_domain": true }`) and set the `PUBLIC_URL` var to that origin. Without `PUBLIC_URL` the OAuth metadata uses the request's origin.
