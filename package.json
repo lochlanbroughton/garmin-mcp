@@ -6,7 +6,7 @@
     "@cloudflare/workers-oauth-provider": "1.4.2",
     "@garmin/fitsdk": "21.223.0",
     "@modelcontextprotocol/ext-apps": "2.0.4",
-    "@modelcontextprotocol/server": "2.5.0",
+    "@modelcontextprotocol/server": "2.4.0",
     "@ui-sdk/core": "0.1.0-beta.25",
     "@ui-sdk/web": "0.1.0-beta.25",
     "agents": "0.36.0",
