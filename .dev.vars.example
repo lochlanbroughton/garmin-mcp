@@ -1,2 +1,8 @@
+# Local dev secrets for `wrangler dev` (copy to .dev.vars). Generate real values with `npm run setup:secrets`.
+OWNER_PASSWORD_HASH=
+OWNER_TOTP_SECRET=
+VAULT_ENC_KEY=
+COOKIE_SIGNING_KEY=
+# Optional: seeds the vault on first use in dev when no key was uploaded at /admin.
 GARMIN_KEY=
 GARMIN_REGION=com

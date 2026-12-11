@@ -55,7 +55,13 @@ export class MemoryTokenStore implements TokenStore {
 }
 
 export interface GarminClientOptions {
-  apiKey: string;
+  /** Personal API key. Not needed when `tokenProvider` is given. */
+  apiKey?: string;
+  /**
+   * Supplies bearer tokens instead of exchanging `apiKey` here (the Worker delegates to the vault
+   * Durable Object, which single-flights the exchange). `force` asks for a fresh exchange.
+   */
+  tokenProvider?: (force: boolean) => Promise<BearerToken>;
   region?: GarminRegion;
   tokenStore?: TokenStore;
   fetch?: typeof fetch;
@@ -107,7 +113,8 @@ export function parseTokenResponse(body: unknown, now = Date.now()): BearerToken
 }
 
 export class GarminClient implements GarminApi {
-  readonly #opts: Required<Omit<GarminClientOptions, "onSchemaMismatch">> & Pick<GarminClientOptions, "onSchemaMismatch">;
+  readonly #opts: Required<Omit<GarminClientOptions, "onSchemaMismatch" | "tokenProvider" | "apiKey">> &
+    Pick<GarminClientOptions, "onSchemaMismatch" | "tokenProvider" | "apiKey">;
   #inflight?: Promise<BearerToken>;
 
   constructor(opts: GarminClientOptions) {
@@ -117,7 +124,8 @@ export class GarminClient implements GarminApi {
       fetch: globalThis.fetch.bind(globalThis),
       refreshSkewMs: 10 * 60_000,
       strict: false,
-      ...opts,
+      // Drop undefined so an explicit `fetch: undefined` doesn't override the default.
+      ...(Object.fromEntries(Object.entries(opts).filter(([, v]) => v !== undefined)) as GarminClientOptions),
     };
   }
 
@@ -184,6 +192,7 @@ export class GarminClient implements GarminApi {
 
   /** Current bearer token; exchanges the API key when missing, near expiry, or `force`. Single-flight. */
   async bearer(force = false): Promise<BearerToken> {
+    if (this.#opts.tokenProvider) return this.#opts.tokenProvider(force);
     if (!force) {
       const cur = await this.#opts.tokenStore.get();
       if (cur && cur.expiresAt - Date.now() > this.#opts.refreshSkewMs) return cur;
@@ -193,6 +202,7 @@ export class GarminClient implements GarminApi {
   }
 
   async #exchange(): Promise<BearerToken> {
+    if (!this.#opts.apiKey) throw new GarminError("KEY_INVALID", "No Garmin Personal API key is configured");
     const res = await this.#opts.fetch(baseUrl(this.#opts.region) + TOKEN_EXCHANGE_PATH, {
       method: "POST",
       // Garmin answers 406 to `Accept: application/json` here; the token comes back as text/plain.
@@ -218,10 +228,11 @@ async function toError(res: Response, endpoint?: string): Promise<GarminError> {
   const status = res.status;
   if (status === 429) {
     const ra = Number(res.headers.get("retry-after"));
+    // No Retry-After: leave it undefined so the vault applies its own doubling backoff (15 min → 6 h).
     return new GarminError("RATE_LIMITED", "Garmin rate limit hit; do not retry before retryAfterSec", {
       status,
       endpoint,
-      retryAfterSec: Number.isFinite(ra) && ra > 0 ? ra : 900,
+      ...(Number.isFinite(ra) && ra > 0 ? { retryAfterSec: ra } : {}),
     });
   }
   if (status === 401 || status === 403) return new GarminError("KEY_INVALID", "Garmin rejected the bearer token", { status, endpoint });
