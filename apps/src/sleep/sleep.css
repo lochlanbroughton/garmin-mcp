@@ -152,15 +152,6 @@ table.data th[scope="row"] {
   color: var(--text-primary);
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 #overlay-chart[hidden] {
   display: none;
 }

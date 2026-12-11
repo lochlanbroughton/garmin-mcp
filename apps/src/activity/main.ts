@@ -214,6 +214,7 @@ function renderCharts() {
       label: `${m.label} by ${xMode === "time" ? "elapsed time" : "distance"}`,
       x: "number",
       xFormat: xMode === "time" ? fmtDuration : fmtKmAxis,
+      xIncrs: xMode === "time" ? [60, 120, 300, 600, 900, 1200, 1800, 3600, 7200] : undefined,
       yFormat: m.key === "pace" ? shortPace : m.format,
       series: [{ label: m.label, color: m.color, unit: m.unit, fill: m.fill, format: m.format }],
       syncKey: "activity",

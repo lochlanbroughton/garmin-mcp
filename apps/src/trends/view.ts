@@ -51,7 +51,9 @@ export function chartSpecs(r: TrendsResult): ChartSpec[] {
   const x = r.rows.map((row) => dateToEpochSec(row.date));
   const markers = [...sessionsByDate(r)].map(([date, label]) => ({ x: dateToEpochSec(date), label }));
   const xFormat = (v: number) => new Date(v * 1000).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-  const base = { x: "time" as const, xFormat, markers, syncKey: "trends", height: 150 };
+  const xAxisFormat = (v: number) => new Date(v * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const xIncrs = [1, 2, 7, 14, 28].map((d) => d * 86400);
+  const base = { x: "time" as const, xFormat, xAxisFormat, xIncrs, markers, syncKey: "trends", height: 150 };
   const col = (k: Metric) => column(r.rows, k);
   const specs: ChartSpec[] = [];
 

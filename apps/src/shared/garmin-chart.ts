@@ -23,6 +23,8 @@ export type ChartConfig = {
   /** "time" means x values are epoch seconds. */
   x: "time" | "number";
   xFormat?: (v: number) => string;
+  /** Axis tick labels; defaults to xFormat (the tooltip uses xFormat). */
+  xAxisFormat?: (v: number) => string;
   yFormat?: (v: number) => string;
   yRange?: [number | null, number | null];
   /** Fill between two series, by index into `series` (0-based, excluding x). */
@@ -30,6 +32,10 @@ export type ChartConfig = {
   /** Vertical marks at x values, like hard sessions. */
   markers?: { x: number; label: string }[];
   syncKey?: string;
+  /** Tick spacing candidates for x, in x units (e.g. days in seconds for daily data). */
+  xIncrs?: number[];
+  /** IANA time zone for a "time" x axis; defaults to the browser's. */
+  tz?: string;
   height?: number;
   /** Drag to zoom on x; called with the selected range, or null when reset by double-click. */
   onZoom?: (range: { min: number; max: number } | null) => void;
@@ -39,6 +45,14 @@ export type ChartConfig = {
 const css = (el: Element, value: string) =>
   value.startsWith("--") ? getComputedStyle(el).getPropertyValue(value).trim() || "#888" : value;
 
+// Show a point only where a value has gaps on both sides, so single readings don't vanish from a line.
+const isolatedPoints = (u: uPlot, si: number) => {
+  const ys = u.data[si] ?? [];
+  const out: number[] = [];
+  for (let i = 0; i < ys.length; i++) if (ys[i] != null && ys[i - 1] == null && ys[i + 1] == null) out.push(i);
+  return out;
+};
+
 const defaultFormat = (v: number) => (Math.abs(v) >= 100 ? Math.round(v).toLocaleString() : String(Math.round(v * 10) / 10));
 
 export class GarminChart extends HTMLElement {
@@ -46,6 +60,7 @@ export class GarminChart extends HTMLElement {
   #data: uPlot.AlignedData | null = null;
   #plot: uPlot | null = null;
   #tooltip: HTMLDivElement | null = null;
+  #hover = false;
   #resize = new ResizeObserver(() => this.#fit());
   #theme = new MutationObserver(() => this.#render());
 
@@ -74,6 +89,8 @@ export class GarminChart extends HTMLElement {
 
   connectedCallback() {
     this.setAttribute("role", "img");
+    this.addEventListener("mouseenter", this.#onEnter);
+    this.addEventListener("mouseleave", this.#onLeave);
     this.#resize.observe(this);
     this.#theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "style", "class"] });
     this.#render();
@@ -82,9 +99,19 @@ export class GarminChart extends HTMLElement {
   disconnectedCallback() {
     this.#resize.disconnect();
     this.#theme.disconnect();
+    this.removeEventListener("mouseenter", this.#onEnter);
+    this.removeEventListener("mouseleave", this.#onLeave);
     this.#plot?.destroy();
     this.#plot = null;
   }
+
+  #onEnter = () => {
+    this.#hover = true;
+  };
+  #onLeave = () => {
+    this.#hover = false;
+    if (this.#tooltip) this.#tooltip.hidden = true;
+  };
 
   #fit() {
     if (!this.#plot) return this.#render();
@@ -97,7 +124,12 @@ export class GarminChart extends HTMLElement {
     const d = this.#data;
     if (!c || !d || !this.isConnected) return;
     const width = Math.floor(this.clientWidth);
-    if (width <= 0) return;
+    if (width <= 0) {
+      // Drop a plot built from an older config, so the next visible render uses the current one.
+      this.#plot?.destroy();
+      this.#plot = null;
+      return;
+    }
     this.setAttribute("aria-label", c.label);
     this.#plot?.destroy();
     this.replaceChildren();
@@ -127,7 +159,12 @@ export class GarminChart extends HTMLElement {
           dash: s.dash,
           fill: s.fill || s.paths === "bars" ? color + (s.paths === "bars" ? "" : "33") : undefined,
           paths,
-          points: s.paths === "points" ? { show: true, size: 8, fill: color, stroke: css(this, "--surface-1"), width: 2 } : { show: false },
+          points:
+            s.paths === "points"
+              ? { show: true, size: 8, fill: color, stroke: css(this, "--surface-1"), width: 2 }
+              : s.paths === "bars"
+                ? { show: false }
+                : { show: true, space: 0, filter: isolatedPoints, size: 6, fill: color, stroke: color },
           spanGaps: false,
           scale: s.scale ?? "y",
         };
@@ -177,7 +214,8 @@ export class GarminChart extends HTMLElement {
           const idx = u.cursor.idx;
           c.onCursor?.(idx ?? null);
           if (!tip) return;
-          if (idx == null || u.cursor.left == null || u.cursor.left < 0) {
+          // With cursor sync every chart gets the cursor; only the hovered one shows a tooltip.
+          if (!this.#hover || idx == null || u.cursor.left == null || u.cursor.left < 0) {
             tip.hidden = true;
             return;
           }
@@ -210,13 +248,19 @@ export class GarminChart extends HTMLElement {
       bands,
       plugins: [tooltipPlugin, markerPlugin],
       legend: { show: false },
-      padding: [8, 8, 0, 0],
+      padding: [8, 16, 0, 0],
+      tzDate: c.tz ? (ts) => uPlot.tzDate(new Date(ts * 1e3), c.tz!) : undefined,
       scales: {
         x: { time: c.x === "time" },
         y: c.yRange ? { range: (_u, min, max) => [c.yRange![0] ?? min, c.yRange![1] ?? max] } : {},
       },
       axes: [
-        { ...axis, values: c.x === "time" ? undefined : (_u, vals) => vals.map((v) => xFmt(v)) },
+        {
+          ...axis,
+          incrs: c.xIncrs,
+          values:
+            c.x === "time" && !c.xIncrs && !c.xAxisFormat ? undefined : (_u, vals) => vals.map((v) => (c.xAxisFormat ?? xFmt)(v)),
+        },
         { ...axis, size: 44, values: (_u, vals) => vals.map((v) => yFmt(v)) },
       ],
       cursor: {
@@ -238,7 +282,6 @@ export class GarminChart extends HTMLElement {
       },
     };
     this.#plot = new uPlot(opts, d, this);
-    this.addEventListener("mouseleave", () => this.#tooltip && (this.#tooltip.hidden = true));
   }
 }
 
