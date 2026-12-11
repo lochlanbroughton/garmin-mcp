@@ -19,6 +19,16 @@ npm run build:apps                                # MCP Apps bundles → apps/di
 
 If you serve from a custom domain, add a `routes` entry to `wrangler.jsonc` (for example `{ "pattern": "garmin-mcp.example.com", "custom_domain": true }`) and set the `PUBLIC_URL` var to that origin. Without `PUBLIC_URL` the OAuth metadata uses the request's origin.
 
+## Alternative: deploy from GitHub (Workers Builds)
+
+Cloudflare can build and deploy straight from this repository on every push to `main`. In the dashboard: Workers & Pages → Create → Import a repository → pick this repo, then set:
+
+- Project name: `garmin-mcp` (must match `name` in `wrangler.jsonc`)
+- Build command: `npm run build:apps`
+- Deploy command: `npx wrangler deploy`
+
+The KV namespace id must already be in `wrangler.jsonc`. Secrets are not part of the build: set them as in step 3, or in the dashboard under the Worker's Settings → Variables and Secrets.
+
 ## 3. Secrets
 
 ```bash
