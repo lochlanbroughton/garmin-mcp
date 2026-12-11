@@ -25,6 +25,8 @@
     "test": "vitest run",
     "validate": "tsx scripts/validate-personal-api.ts",
     "gen:schemas": "tsx scripts/gen-schemas.ts",
-    "fixtures:redact": "tsx scripts/redact-fixtures.ts"
+    "fixtures:redact": "tsx scripts/redact-fixtures.ts",
+    "build:apps": "tsx apps/build.ts",
+    "dev:apps": "vite apps --config apps/vite.config.ts"
   }
 }
