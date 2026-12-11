@@ -7,8 +7,8 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "observability": { "enabled": true },
   "kv_namespaces": [
-    // Create with: npx wrangler kv namespace create OAUTH_KV  (then paste the id here)
-    { "binding": "OAUTH_KV", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
+    // Personal deployment (account "Personal projects"). For your own: npx wrangler kv namespace create OAUTH_KV
+    { "binding": "OAUTH_KV", "id": "e6dba656f79c44f6a141b32d7616ccba" }
   ],
   "durable_objects": {
     "bindings": [{ "name": "GARMIN_VAULT", "class_name": "GarminVault" }]
