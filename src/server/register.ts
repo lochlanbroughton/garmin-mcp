@@ -35,6 +35,8 @@ export interface ToolDef<I extends z.ZodObject, O extends z.ZodType> {
   handler: (args: z.output<I>, ctx: ToolContext) => Promise<z.input<O>>;
   /** MCP Apps: `ui://` resource this tool renders in. */
   appUri?: string;
+  /** Extra content items after the JSON text (e.g. a `resource_link`). */
+  extraContent?: (structured: z.output<O>) => CallToolResult["content"];
   /** MCP Apps: `["app"]` hides the tool from the model. */
   visibility?: Array<"model" | "app">;
 }
@@ -69,6 +71,7 @@ export function defineTool<I extends z.ZodObject, O extends z.ZodType>(server: M
       try {
         const structured = (await def.handler(args, { env: deps.env, vault: deps.vault, garmin, cid: deps.cid })) as Record<string, unknown>;
         const content: CallToolResult["content"] = [{ type: "text", text: JSON.stringify(structured) }];
+        if (def.extraContent) content.push(...def.extraContent(structured as z.output<O>));
         const footer = await expiryFooter(deps.vault);
         if (footer) content.push({ type: "text", text: footer });
         log({ cid: deps.cid, event: "tool", tool: def.name, status: "ok", latency_ms: Date.now() - t0 });
@@ -93,6 +96,12 @@ async function expiryFooter(vault: VaultApi): Promise<string | null> {
   }
   return null;
 }
+
+/** Shared `response_format` input. */
+export const responseFormat = z
+  .enum(["concise", "detailed"])
+  .default("concise")
+  .describe("concise (default): curated fields. detailed: also includes the raw Garmin objects");
 
 /** Shared optional output field for clamped ranges and other caveats. */
 export const notes = z.array(z.string()).optional().describe("Caveats, e.g. a clamped range");

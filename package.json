@@ -22,8 +22,12 @@
     "wrangler": "4.173.1"
   },
   "scripts": {
+    "setup:secrets": "tsx scripts/setup-secrets.ts",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
+    "smoke:live": "tsx scripts/smoke-live.ts",
     "validate": "tsx scripts/validate-personal-api.ts",
     "gen:schemas": "tsx scripts/gen-schemas.ts",
     "fixtures:redact": "tsx scripts/redact-fixtures.ts"

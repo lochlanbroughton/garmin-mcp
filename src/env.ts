@@ -25,4 +25,6 @@ export interface Env {
   GARMIN_REGION?: "com" | "cn";
   /** Comma-separated extra hostnames allowed as browser Origin for /mcp. */
   ALLOWED_ORIGINS?: string;
+  /** Optional: pins the public origin (e.g. https://garmin-mcp.example.com) used in OAuth metadata. */
+  PUBLIC_URL?: string;
 }

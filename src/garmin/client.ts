@@ -124,7 +124,8 @@ export class GarminClient implements GarminApi {
       fetch: globalThis.fetch.bind(globalThis),
       refreshSkewMs: 10 * 60_000,
       strict: false,
-      ...opts,
+      // Drop undefined so an explicit `fetch: undefined` doesn't override the default.
+      ...(Object.fromEntries(Object.entries(opts).filter(([, v]) => v !== undefined)) as GarminClientOptions),
     };
   }
 
@@ -227,10 +228,11 @@ async function toError(res: Response, endpoint?: string): Promise<GarminError> {
   const status = res.status;
   if (status === 429) {
     const ra = Number(res.headers.get("retry-after"));
+    // No Retry-After: leave it undefined so the vault applies its own doubling backoff (15 min → 6 h).
     return new GarminError("RATE_LIMITED", "Garmin rate limit hit; do not retry before retryAfterSec", {
       status,
       endpoint,
-      retryAfterSec: Number.isFinite(ra) && ra > 0 ? ra : 900,
+      ...(Number.isFinite(ra) && ra > 0 ? { retryAfterSec: ra } : {}),
     });
   }
   if (status === 401 || status === 403) return new GarminError("KEY_INVALID", "Garmin rejected the bearer token", { status, endpoint });

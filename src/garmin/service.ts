@@ -1,4 +1,4 @@
-import { GarminClient, GarminError, type GarminRegion } from "./client.ts";
+import { GarminClient, GarminError, type GarminErrorCode, type GarminRegion } from "./client.ts";
 import { endpoints, type EndpointKey, type ParamsOf, type ResponseOf } from "./endpoints.ts";
 import { addDays, chunkRange, todayIn, type Ymd } from "../lib/dates.ts";
 import { log } from "../lib/log.ts";
@@ -165,6 +165,15 @@ export class GarminService {
         await this.vault.report({ ok: true });
         return v;
       } catch (e) {
+        // Errors thrown inside the vault Durable Object lose their class over RPC; it prefixes the code.
+        const fromVault = !(e instanceof GarminError) && vaultErrorCode(e);
+        if (fromVault) {
+          const rl = fromVault === "RATE_LIMITED" ? (await this.vault.status()).rateLimitedUntil : null;
+          throw new GarminError(fromVault, (e as Error).message.replace(/^[A-Z_]+: /, ""), {
+            endpoint: endpointKey,
+            ...(rl ? { retryAfterSec: Math.max(1, Math.ceil((rl - Date.now()) / 1000)) } : {}),
+          });
+        }
         const err = e instanceof GarminError ? e : new GarminError("BACKEND_UNAVAILABLE", e instanceof Error ? e.message : String(e));
         log({ cid: this.cid, event: "garmin.get", tool: this.tool, endpointKey, status: err.details.status ?? err.code, latency_ms: Date.now() - t0, code: err.code });
         if (err.code === "BACKEND_UNAVAILABLE" && attempt === 0) {
@@ -177,4 +186,12 @@ export class GarminService {
       }
     }
   }
+}
+
+const VAULT_CODES = new Set<GarminErrorCode>(["KEY_INVALID", "KEY_EXPIRED", "RATE_LIMITED", "BACKEND_UNAVAILABLE"]);
+
+/** The GarminError code a vault RPC error carries as a `CODE: message` prefix, if any. */
+export function vaultErrorCode(e: unknown): GarminErrorCode | null {
+  const m = e instanceof Error ? /^([A-Z_]+): /.exec(e.message) : null;
+  return m && VAULT_CODES.has(m[1] as GarminErrorCode) ? (m[1] as GarminErrorCode) : null;
 }

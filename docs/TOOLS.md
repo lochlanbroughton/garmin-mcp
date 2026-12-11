@@ -15,7 +15,7 @@ There are **23 read-only tools**: 19 data tools (one of them is the status tool)
 | **Daily wellness** | | |
 | `garmin_daily_summary_get` | `date` or range (≤365 d), `response_format` | `usersummary/daily/{displayName}`, `v2/dailysummaries` |
 | `garmin_wellness_stats_get` | `metric`: steps, stress or hydration; range | `usersummary-service/stats/{steps,stress,hydration}/daily/{from}/{to}` (28 or 31 d chunks) |
-| `garmin_wellness_activities_list` | range, paging | `wellnessactivity-service/activity/summary/range` |
+| `garmin_wellness_activities_list` *(not built yet)* | range, paging | `wellnessactivity-service/activity/summary/range` |
 | **Sleep** | | |
 | `garmin_sleep_get` | `view`: night or range; `date` or range; `include[]`: stages, hr, hrv, spo2, respiration, movement | `sleep/dailySleep`, `sleep/dailySleepSummariesByDate` |
 | **Heart & recovery** | | |
@@ -34,7 +34,9 @@ There are **23 read-only tools**: 19 data tools (one of them is the status tool)
 | `garmin_activity_streams_get` | `activity_id`; `streams[]`: hr, pace, speed, power, cadence, elevation, temperature, latlng; `max_points`; `x_axis` | FIT\* (`download-service/files/activity/{id}`) |
 | `garmin_activity_file_get` | `activity_id`; `format`: fit, gpx or csv | FIT download; GPX and CSV are converted from FIT. Returns a `resource_link`. |
 | **Women's health** | | |
-| `garmin_menstrual_cycle_get` | `view`: summary or dayview; `date` | `periodichealth-service/menstrualcycle/{summary,dayview}` |
+| `garmin_menstrual_cycle_get` *(not built yet)* | `view`: summary or dayview; `date` | `periodichealth-service/menstrualcycle/{summary,dayview}` |
+
+**Implementation status (2026-12-11):** every tool above is built except the two marked *not built yet* (deferred by Lochlan). There is also the app-only `garmin_ui_streams_page`. The Personal API's `dailySleep` has no per-epoch stages or intraday series, so `garmin_sleep_get` night view returns stage totals plus HR, HRV and Body Battery series fetched from their own endpoints (about 6 calls per night).
 
 ## 2. Composite tools
 
