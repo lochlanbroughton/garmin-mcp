@@ -1,0 +1,35 @@
+{
+  "hrvSummaries": [
+    {
+      "calendarDate": "2026-01-02",
+      "weeklyAvg": 1,
+      "lastNightAvg": 1,
+      "lastNight5MinHigh": 1,
+      "baseline": {
+        "lowUpper": 1,
+        "balancedLow": 1,
+        "balancedUpper": 1,
+        "markerValue": 0.5
+      },
+      "status": "x",
+      "feedbackPhrase": "x",
+      "createTimeStamp": "2026-01-02T03:04:05.000"
+    },
+    {
+      "calendarDate": "2026-01-02",
+      "weeklyAvg": 1,
+      "lastNightAvg": 1,
+      "lastNight5MinHigh": 1,
+      "baseline": {
+        "lowUpper": 1,
+        "balancedLow": 1,
+        "balancedUpper": 1,
+        "markerValue": 0.5
+      },
+      "status": "x",
+      "feedbackPhrase": "x",
+      "createTimeStamp": "2026-01-02T03:04:05.000"
+    }
+  ],
+  "userProfilePk": 1
+}

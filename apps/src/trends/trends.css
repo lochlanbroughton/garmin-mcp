@@ -1,0 +1,149 @@
+:root {
+  --band-bb: color-mix(in oklab, var(--series-4) 18%, transparent);
+}
+:root[data-theme="dark"] {
+  --band-bb: color-mix(in oklab, var(--series-4) 26%, transparent);
+}
+
+#app {
+  padding: 12px 16px 16px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+.trends-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.trends-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+.trends-range {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.trends-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.trends-status {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  &:empty {
+    display: none;
+  }
+  &[data-kind="error"] {
+    color: var(--text-primary);
+    background: var(--surface-2);
+    border-inline-start: 3px solid var(--status-critical);
+    padding: 8px 12px;
+    border-radius: var(--ui-radius);
+  }
+}
+.trends-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+.tile-unit {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.tile-note {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.trend-chart {
+  margin: 0;
+}
+.trend-chart .chart-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-top: 12px;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.chart-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+.key {
+  display: inline-block;
+  width: 14px;
+  height: 0;
+  margin-inline: 6px 2px;
+  vertical-align: middle;
+  &:first-child {
+    margin-inline-start: 0;
+  }
+}
+.key-line {
+  border-top: 2px solid var(--series-1);
+}
+.key-dash {
+  border-top: 2px dashed var(--series-1);
+}
+.key-bb {
+  border-color: var(--series-4);
+}
+.key-band {
+  height: 10px;
+  background: var(--band);
+  border-radius: 2px;
+}
+.key-band-bb {
+  background: var(--band-bb);
+}
+.table-wrap {
+  margin-top: 12px;
+  overflow-x: auto;
+  &:focus-visible {
+    outline: 2px solid var(--ui-ring, var(--series-1));
+    outline-offset: 2px;
+  }
+}
+.table-wrap td.session {
+  text-align: start;
+  white-space: nowrap;
+}
+.table-wrap th[scope="row"] {
+  font-weight: 400;
+  white-space: nowrap;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.chart-note {
+  font-size: 12px;
+  margin: 12px 0 0;
+}
+.key-marker {
+  width: 0;
+  height: 12px;
+  border-inline-start: 1px dashed var(--text-secondary);
+  margin-inline: 2px 6px;
+}
+.nowrap {
+  white-space: nowrap;
+}

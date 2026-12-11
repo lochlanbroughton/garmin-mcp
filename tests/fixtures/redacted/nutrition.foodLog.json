@@ -1,0 +1,11 @@
+{
+  "mealDate": "2026-01-02",
+  "dayStartTime": "03:04:05",
+  "dayEndTime": "03:04:05",
+  "dailyNutritionGoals": {
+    "calories": 1,
+    "adjustedCalories": 1
+  },
+  "mealDetails": [],
+  "loggedFoodsWithServingSizes": []
+}
