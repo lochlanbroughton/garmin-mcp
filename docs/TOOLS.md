@@ -127,7 +127,7 @@ Composite tools never call write tools.
 - `monthly_health_report`
 - `gear_check`
 
-## 5. MCP Apps candidates (all TBC, Lochlan to choose)
+## 5. MCP Apps candidates
 
 | # | App | Attaches to | Shows / does | Interactivity | Backend | Size | Value |
 |---|---|---|---|---|---|---|---|
@@ -142,7 +142,7 @@ Composite tools never call write tools.
 | A9 | Performance panel | `garmin_performance_get`, `garmin_training_status_get` | VO2max, race predictions, endurance and hill scores, power and pace curve | A metric selector | P/E | M | M |
 | A10 | Activity comparison | `garmin_activities_compare` | Pace and HR overlaid against distance, with aligned splits | Add or remove activities | P\*/E | M | M |
 
-**Recommended top 3: A2, A1, A3.** All three work in Personal-only mode. If extended mode passes M0, the next two are A4 and then A5, which shows off the write tools.
+**Chosen for M5 (Lochlan, 2026-12-11): A2, A1, A3.** All three work in Personal-only mode. If extended mode passes M0, the next two are A4 and then A5, which shows off the write tools.
 
 Build notes:
 - Bundle each app as one Vite single-file build.

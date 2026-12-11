@@ -14,7 +14,7 @@ A personal, single-user remote MCP server on Cloudflare Workers that exposes all
   - One SQLite Durable Object as the credential vault, refresh lock and cache. A cron job runs every 6 h.
 - **Biggest risk.** It is untested whether Garmin accepts connectapi/diauth calls from Cloudflare egress. **M0 is a spike that decides this** before we build extended mode.
 - **Tools.** 54 core tools: 29 read, 4 composite, 21 write. About 22 tools work in Personal-only mode.
-- **MCP Apps.** 10 candidates, all TBC. Recommended top 3: the trends dashboard, the activity viewer and the sleep hypnogram.
+- **MCP Apps.** Chosen for M5: the trends dashboard, the activity viewer and the sleep hypnogram. The other 7 candidates stay TBC.
 
 ## 1. Architecture
 
@@ -215,7 +215,7 @@ The login CLI is written in Python because python-garminconnect is the only main
 
 ## 9. Open decisions (defaults in bold)
 
-1. **MCP Apps.** Which apps to build: **A2 trends dashboard, A1 activity viewer, A3 sleep hypnogram** (see TOOLS.md §5).
+1. ~~MCP Apps~~ **Decided (2026-12-11): A2 trends dashboard, A1 activity viewer, A3 sleep hypnogram** for M5.
 2. **Extended (unofficial) backend.** **Build it, off by default, and enable it only if M0 passes.**
 3. **Writes.** **Ship them in M4, with `WRITES_ENABLED=false` in prod until you opt in.**
 4. **`garmin_raw_get` escape hatch.** **Build it behind `RAW_GET_ENABLED`, off by default.**
