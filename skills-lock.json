@@ -1,17 +1,10 @@
 {
   "skills": {
-    "ai-elements": {
-      "commit": "6a8870c5b99e77bcf812ffe0bba6c3fba8fbdb12",
-      "computedHash": "e92b5aca35680ce4a8ed672ae9d8d8b58335e7fd48e3321911590882a7e7f619",
-      "skillPath": "skills/ai-elements/SKILL.md",
-      "source": "vercel/ai-elements",
-      "sourceType": "github"
-    },
-    "ai-sdk": {
-      "commit": "79c87ff7263c3d067cadb7c569d3c21dd70bb15f",
-      "computedHash": "33a5d788a981e49991a8be9bf8e3da76846fd6f2bb4c21bb21ac58753ed8baf1",
-      "skillPath": "skills/ai-sdk/SKILL.md",
-      "source": "vercel/ai",
+    "ui-sdk": {
+      "commit": "123792385d262fed6243714fc47d47025ed40097",
+      "computedHash": "5538091cb01d665527d95b848318c7653bce8dcbda85875660f8fe1286ca4c27",
+      "skillPath": "packages/core/skills/ui-sdk/SKILL.md",
+      "source": "vercel-labs/ui",
       "sourceType": "github"
     }
   },

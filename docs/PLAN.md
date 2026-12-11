@@ -19,8 +19,8 @@ A personal, single-user remote MCP server on Cloudflare Workers. It exposes all 
 - **Tools:** 23 read-only tools (19 data tools, including status, and 4 composites), plus resources and prompts.
 - **MCP Apps (decided):**
   - The three apps are the trends dashboard, the activity viewer and the sleep hypnogram.
-  - The UI uses Vercel's AI SDK UI stack: AI Elements on shadcn/ui and React. It is bundled into single-file `ui://` resources.
-  - Repo skills are in `.claude/skills/{ai-sdk,ai-elements}`.
+  - The UI is built with Vercel's **UI SDK** for Web Components ([ui-sdk.dev](https://ui-sdk.dev/docs), `@ui-sdk/web`), bundled into single-file `ui://` resources.
+  - The repo skill is in `.claude/skills/ui-sdk`, and agent notes are in `AGENTS.md`.
 
 ## 1. Architecture
 
@@ -111,7 +111,7 @@ Vars: `GARMIN_REGION` (`com` or `cn`), `ALLOWED_ORIGINS`.
 ## 4. Repo layout
 
 ```
-.claude/skills/{ai-sdk,ai-elements}/   Vercel skills (skills-lock.json pins them)
+.claude/skills/ui-sdk/      Vercel UI SDK skill (skills-lock.json pins it)
 src/
   index.ts                  OAuthProvider wiring, scheduled handler
   server/factory.ts         McpServer per request
@@ -123,10 +123,10 @@ src/
   garmin/normalize/{units,time,activity,sleep,...}.ts
   tools/<domain>.ts  resources/  prompts/
   lib/{errors,log,dates,untrusted}.ts
-apps/                       MCP Apps UI workspace (React + Vite)
-  components/ui/            shadcn/ui
-  components/ai-elements/   AI Elements components, added via `npx ai-elements@latest add …`
-  src/{trends,activity,sleep}/main.tsx
+apps/                       MCP Apps UI (Web Components + Vite)
+  components/               custom elements composed from @ui-sdk/web components (+ local SVG charts)
+  styles.css                @ui-sdk/core/layer.css, then Tailwind; theme from host CSS vars
+  src/{trends,activity,sleep}/main.ts
   vite.config.ts            vite-plugin-singlefile → dist/*.html → Worker ASSETS
 scripts/record-fixtures/    local-only, redacting recorder
 tests/{unit,contract,fixtures,smoke}/
@@ -136,16 +136,24 @@ wrangler.jsonc  vitest.config.ts  .dev.vars.example
 
 ## 5. MCP Apps UI stack
 
-The decision is to use the **Vercel UI SDK**. I read that as Vercel's AI SDK UI stack: **AI Elements** components on shadcn/ui and React. Its official skills are `vercel/ai-elements` and `vercel/ai`, and both are installed under `.claude/skills/`.
+The UI uses Vercel's **UI SDK** ([docs](https://ui-sdk.dev/docs), source vercel-labs/ui, currently in beta). It provides unstyled, accessible behaviors and components: popups, lists, tabs, selects, sliders, keyboard, focus, ARIA. You compose them into your own components. Its official skill, `ui-sdk`, is installed at `.claude/skills/ui-sdk`.
 
-- **Inside the app iframe:** React with Tailwind, shadcn/ui, and AI Elements components where they fit.
-  - AI Elements: Panel, Artifact, Tool, Shimmer for loading states, Suggestion for follow-up prompts, and Sources.
-  - Charts: shadcn Charts (Recharts).
-  - Map: an SVG track, with no tile host, so the default CSP holds.
-- **Bridge:** `App` from `@modelcontextprotocol/ext-apps`. It covers `tools/call`, `ui/update-model-context`, `ui/message` and host theme from `host-context-changed`. Host theme variables map onto shadcn CSS variables.
-- **Build:** Vite with `vite-plugin-singlefile` produces one HTML file per app. The Worker serves each one from ASSETS as `ui://garmin/{trends,activity,sleep}`, with `text/html;profile=mcp-app`. Each bundle must stay under ~500 KB gzipped.
-- **AI SDK host side (dev only):** `@ai-sdk/mcp` (`createMCPClient` + `mcpAppClientCapabilities`, `readMCPAppResource`) and `experimental_MCPAppRenderer` from `@ai-sdk/react`. They power a small local test host in `apps/dev-host`, so the apps can be tested outside Claude ([guide](https://vercel.com/kb/guide/ai-sdk-mcp-apps)).
-- **Caveat:** the AI Elements docs assume Next.js plus the AI SDK. The components are copied in as source on top of shadcn, so Vite should work, but this has to be verified in M0. If it doesn't, use plain shadcn/ui and keep AI Elements only where it applies.
+- **Packages:** `@ui-sdk/web` and `@ui-sdk/core`, pinned to `0.1.0-beta.25` in the root `package.json`. They are Web Components with no framework. Importing an entry registers its tags, e.g. `import "@ui-sdk/web/tabs"`.
+- **Styling**
+  - Tailwind, with `@ui-sdk/core/layer.css` imported first.
+  - Style from `data-slot` and state attributes (`data-open`, `data-pressed`).
+  - Map host theme variables from `host-context-changed` onto CSS variables.
+  - `@ui-sdk/core/web.css` gives a default look while prototyping.
+- **Charts:** UI SDK ships none. Use a small SVG chart layer, either visx or hand-rolled d3-scale/d3-shape, so the bundle stays small. UI SDK handles the controls around the charts: range Tabs/ToggleGroup, Slider for the brush, Tooltip/Popover for points, Select for the metric.
+- **Map:** an SVG route track with no tile host, so the default CSP holds.
+- **Agent-ready:** UI SDK's agent tools/WebMCP layer (`createAgent`) is optional. In Claude, the MCP Apps bridge handles the agent side.
+- **Bridge:** `App` from `@modelcontextprotocol/ext-apps` covers `tools/call`, `ui/update-model-context`, `ui/message` and host context.
+- **Build**
+  - Vite with `vite-plugin-singlefile` produces one HTML file per app.
+  - The Worker serves them from ASSETS as `ui://garmin/{trends,activity,sleep}` with `text/html;profile=mcp-app`.
+  - Each app stays under about 300 KB gzipped.
+- **Testing:** follow the skill's testing guide (keyboard, focus, ARIA, plus an agent test), and add a Playwright screenshot of each bundle in a local MCP Apps host such as MCPJam.
+- **Caveat:** UI SDK is in beta and its APIs may change. Pin exact versions, and verify it builds and renders inside Claude's sandboxed iframe in M0.
 
 ## 6. Conventions
 
@@ -169,7 +177,7 @@ The decision is to use the **Vercel UI SDK**. I read that as Vercel's AI SDK UI 
 
 - **Unit:** vitest with `@cloudflare/vitest-pool-workers` and `fetchMock` fixtures. Covers normalizers, chunking, caching, health states, the never-retry-429 rule, crypto, TOTP, authorize and FIT parsing.
 - **Contract:** redacted fixtures recorded locally, validated with zod and re-recorded monthly.
-- **Apps:** component tests with vitest and Testing Library, plus a Playwright screenshot of each bundle in the AI SDK dev host.
+- **Apps:** keyboard, focus and ARIA tests following the ui-sdk skill's testing guide, plus a Playwright screenshot of each bundle in MCPJam.
 - **Smoke:** `npx @modelcontextprotocol/inspector --cli <url>/mcp --transport http`. `tools/list` must be deterministic and fully annotated.
 - **CI:** typecheck, lint, unit tests, the apps build and `wrangler deploy --dry-run`. `cloudflare/wrangler-action` deploys a preview environment per PR, and production on tags.
 
@@ -177,11 +185,11 @@ The decision is to use the **Vercel UI SDK**. I read that as Vercel's AI SDK UI 
 
 | M | Deliverables | Exit criteria |
 |---|---|---|
-| **M0 Spike** | A throwaway Worker that exchanges the key and calls 3 GETs and a FIT download+parse, measuring CPU ms. A Vite + shadcn + AI Elements single-file bundle rendered in Claude as a `ui://` resource. | Personal API works from Cloudflare. Free plan is enough (or Paid is chosen). FIT field completeness is known. AI Elements builds in Vite and renders in Claude. Results go in `docs/spike.md`. |
+| **M0 Spike** | A throwaway Worker that exchanges the key and calls 3 GETs and a FIT download+parse, measuring CPU ms. A Vite + UI SDK single-file bundle with one chart, rendered in Claude as a `ui://` resource. | Personal API works from Cloudflare. Free plan is enough (or Paid is chosen). FIT field completeness is known. UI SDK bundle renders and works with the keyboard inside Claude. Results go in `docs/spike.md`. |
 | **M1 Skeleton + auth** | OAuthProvider, `/authorize` (password, TOTP, consent, rate limit), CIMD + DCR, the vault, `/admin` key upload, cron, `garmin_connection_status`, CI + preview | Connects from claude.ai, Desktop and Claude Code. Inspector passes. |
 | **M2 Data tools** | `GarminClient`, normalizers, cache, all 19 data tools, FIT-derived streams | Every Personal API endpoint is covered and has fixtures. The expiry warning works. |
 | **M3 Composites, resources, prompts** | The 4 composites, `garmin://` resources, 6 prompts | The weekly review and recovery check prompts work end to end in Claude. |
-| **M4 MCP Apps** | Apps workspace, the dev host, and A2 trends dashboard, A1 activity viewer and A3 sleep hypnogram | All three render in claude.ai and Desktop. The tools still work without the UI. |
+| **M4 MCP Apps** | Apps workspace, chart layer, and A2 trends dashboard, A1 activity viewer and A3 sleep hypnogram | All three render in claude.ai and Desktop. The tools still work without the UI. |
 | **M5 Hardening** | Abuse tests, a key-rotation runbook, alerts on `key_invalid`, the README and setup guide, a fixture re-record job | A fresh deploy from the README takes under 30 min. A grep test finds no health data in logs. |
 
 ## 9. Risks
@@ -193,7 +201,7 @@ The decision is to use the **Vercel UI SDK**. I read that as Vercel's AI SDK UI 
 | Personal API rate limits are unpublished | Sequential calls, aggressive caching, never retry 429 |
 | FIT files have proprietary fields stripped | Check in M0. Document which fields are missing. Activity viewer falls back to summary data. |
 | Garmin's Oct 2026 terms may restrict AI use (unconfirmed) | Read the key's terms when creating it |
-| AI Elements is built for Next.js | Verify in the M0 spike. Fall back to plain shadcn/ui. |
+| UI SDK is in beta; APIs may change | Pin exact versions. Prove it in M0. Apps are isolated in M4. |
 | SDK v2 or ext-apps immaturity on Workers | Pin versions. Apps are isolated in M4. |
 | Free-plan CPU limits on FIT parsing | Measure in M0. Downsample. Paid plan ($5) if needed. |
 | Prompt injection via free text | `user_text` labelling. All tools are read-only. |
@@ -204,7 +212,7 @@ The decision is to use the **Vercel UI SDK**. I read that as Vercel's AI SDK UI 
 **Decided (2026-12-11)**
 - Personal API only.
 - MCP Apps: A2 trends, A1 activity viewer and A3 sleep.
-- UI built with Vercel AI Elements/shadcn.
+- UI built with Vercel's UI SDK (ui-sdk.dev).
 
 **Open (defaults in bold)**
 1. Workers plan: **start Free, decide at M0**.
