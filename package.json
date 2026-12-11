@@ -3,15 +3,23 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.4.2",
+    "@garmin/fitsdk": "21.223.0",
+    "@modelcontextprotocol/ext-apps": "2.0.4",
+    "@modelcontextprotocol/server": "2.5.0",
     "@ui-sdk/core": "0.1.0-beta.25",
     "@ui-sdk/web": "0.1.0-beta.25",
+    "agents": "0.36.0",
+    "fflate": "0.8.4",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261209.1",
     "@types/node": "26.6.12",
     "tsx": "4.23.15",
     "typescript": "7.0.2",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "wrangler": "4.173.1"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
