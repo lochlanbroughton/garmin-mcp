@@ -1,0 +1,257 @@
+{
+  "data": [
+    {
+      "uuid": "00000000-0000-4000-8000-000000000000",
+      "userProfilePk": 1,
+      "calendarDate": "2026-01-02",
+      "source": "x",
+      "includesWellnessData": true,
+      "includesActivityData": true,
+      "wellnessChronology": {
+        "startTimestampGmt": "2026-01-02T03:04:05.0",
+        "startTimestampLocal": "2026-01-02T03:04:05.0",
+        "endTimestampGmt": "2026-01-02T03:04:05.0",
+        "endTimestampLocal": "2026-01-02T03:04:05.0",
+        "totalDurationInMillis": 1
+      },
+      "movement": {
+        "steps": {
+          "goal": 1,
+          "value": 1,
+          "distanceInMeters": 1
+        },
+        "pushes": {},
+        "floorsAscended": {
+          "goal": 1,
+          "value": 1,
+          "distanceInMeters": 1
+        },
+        "floorsDescended": {
+          "value": 1,
+          "distanceInMeters": 0.5
+        }
+      },
+      "calories": {
+        "burnedResting": 1,
+        "burnedActive": 1,
+        "burnedTotal": 1,
+        "consumedGoal": 1,
+        "consumedRemaining": 1
+      },
+      "heartRate": {
+        "minValue": 1,
+        "maxValue": 1,
+        "restingValue": 1
+      },
+      "intensityMinutes": {
+        "goal": 1,
+        "moderate": 1,
+        "vigorous": 1
+      },
+      "stress": {
+        "avgLevel": 1,
+        "maxLevel": 1,
+        "restProportion": 0.5,
+        "activityProportion": 0.5,
+        "uncategorizedProportion": 0.5,
+        "lowStressProportion": 0.5,
+        "mediumStressProportion": 0.5,
+        "highStressProportion": 0.5,
+        "qualifier": "x",
+        "totalDurationInMillis": 1,
+        "restDurationInMillis": 1,
+        "activityDurationInMillis": 1,
+        "uncategorizedDurationInMillis": 1,
+        "lowStressDurationInMillis": 1,
+        "mediumStressDurationInMillis": 1,
+        "highStressDurationInMillis": 1
+      },
+      "bodyBattery": {
+        "minValue": 1,
+        "maxValue": 1,
+        "chargedValue": 1,
+        "drainedValue": 1,
+        "latestValue": 1,
+        "featureVersion": "x",
+        "dynamicFeedbackEvent": {
+          "eventTimestampGmt": "2026-01-02T03:04:05.0",
+          "bodyBatteryLevel": "x",
+          "feedbackShortType": "x",
+          "feedbackLongType": "x"
+        },
+        "activityEvents": [
+          {
+            "eventType": "x",
+            "eventStartTimeGmt": "2026-01-02T03:04:05.0",
+            "eventStartTimeLocal": "2026-01-02T03:04:05.0",
+            "bodyBatteryImpact": 1,
+            "feedbackType": "x",
+            "shortFeedback": "x",
+            "deviceId": 1,
+            "durationInMillis": 1
+          },
+          {
+            "eventType": "x",
+            "eventStartTimeGmt": "2026-01-02T03:04:05.0",
+            "eventStartTimeLocal": "2026-01-02T03:04:05.0",
+            "bodyBatteryImpact": 1,
+            "feedbackType": "x",
+            "shortFeedback": "x",
+            "deviceId": 1,
+            "durationInMillis": 1
+          }
+        ]
+      },
+      "hydration": {
+        "goalInMl": 1,
+        "goalInFractionalMl": 1,
+        "consumedInMl": 1,
+        "consumedInFractionalMl": 1
+      },
+      "respiration": {
+        "avgValue": 1,
+        "maxValue": 1,
+        "minValue": 1,
+        "latestValue": 1,
+        "latestTimestampGmt": "2026-01-02T03:04:05.0",
+        "algorithmVersion": 1
+      },
+      "pulseOx": {
+        "avgValue": 1,
+        "minValue": 1,
+        "latestValue": 1,
+        "latestTimestampGmt": "2026-01-02T03:04:05.0",
+        "latestTimestampLocal": "2026-01-02T03:04:05.0",
+        "avgAltitudeInMeters": 1
+      },
+      "jetLag": {}
+    },
+    {
+      "uuid": "00000000-0000-4000-8000-000000000000",
+      "userProfilePk": 1,
+      "calendarDate": "2026-01-02",
+      "source": "x",
+      "includesWellnessData": true,
+      "includesActivityData": true,
+      "wellnessChronology": {
+        "startTimestampGmt": "2026-01-02T03:04:05.0",
+        "startTimestampLocal": "2026-01-02T03:04:05.0",
+        "endTimestampGmt": "2026-01-02T03:04:05.0",
+        "endTimestampLocal": "2026-01-02T03:04:05.0",
+        "totalDurationInMillis": 1
+      },
+      "movement": {
+        "steps": {
+          "goal": 1,
+          "value": 1,
+          "distanceInMeters": 1
+        },
+        "pushes": {},
+        "floorsAscended": {
+          "goal": 1,
+          "value": 1,
+          "distanceInMeters": 0.5
+        },
+        "floorsDescended": {
+          "value": 1,
+          "distanceInMeters": 0.5
+        }
+      },
+      "calories": {
+        "burnedResting": 1,
+        "burnedActive": 1,
+        "burnedTotal": 1,
+        "consumedGoal": 1,
+        "consumedRemaining": 1
+      },
+      "heartRate": {
+        "minValue": 1,
+        "maxValue": 1,
+        "restingValue": 1,
+        "alertCount": 1
+      },
+      "intensityMinutes": {
+        "goal": 1,
+        "moderate": 1,
+        "vigorous": 1
+      },
+      "stress": {
+        "avgLevel": 1,
+        "maxLevel": 1,
+        "restProportion": 0.5,
+        "activityProportion": 0.5,
+        "uncategorizedProportion": 0.5,
+        "lowStressProportion": 0.5,
+        "mediumStressProportion": 0.5,
+        "highStressProportion": 0.5,
+        "qualifier": "x",
+        "totalDurationInMillis": 1,
+        "restDurationInMillis": 1,
+        "activityDurationInMillis": 1,
+        "uncategorizedDurationInMillis": 1,
+        "lowStressDurationInMillis": 1,
+        "mediumStressDurationInMillis": 1,
+        "highStressDurationInMillis": 1
+      },
+      "bodyBattery": {
+        "minValue": 1,
+        "maxValue": 1,
+        "chargedValue": 1,
+        "drainedValue": 1,
+        "latestValue": 1,
+        "featureVersion": "x",
+        "dynamicFeedbackEvent": {
+          "eventTimestampGmt": "2026-01-02T03:04:05.0",
+          "bodyBatteryLevel": "x",
+          "feedbackShortType": "x",
+          "feedbackLongType": "x"
+        },
+        "activityEvents": [
+          {
+            "eventType": "x",
+            "eventStartTimeGmt": "2026-01-02T03:04:05.0",
+            "eventStartTimeLocal": "2026-01-02T03:04:05.0",
+            "bodyBatteryImpact": 1,
+            "feedbackType": "x",
+            "shortFeedback": "x",
+            "deviceId": 1,
+            "durationInMillis": 1
+          },
+          {
+            "eventType": "x",
+            "eventStartTimeGmt": "2026-01-02T03:04:05.0",
+            "eventStartTimeLocal": "2026-01-02T03:04:05.0",
+            "bodyBatteryImpact": 1,
+            "feedbackType": "x",
+            "shortFeedback": "x",
+            "deviceId": 1,
+            "durationInMillis": 1
+          }
+        ]
+      },
+      "hydration": {
+        "goalInMl": 1,
+        "goalInFractionalMl": 1,
+        "consumedInMl": 1,
+        "consumedInFractionalMl": 1
+      },
+      "respiration": {
+        "avgValue": 1,
+        "maxValue": 1,
+        "minValue": 1,
+        "latestValue": 1,
+        "latestTimestampGmt": "2026-01-02T03:04:05.0",
+        "algorithmVersion": 1
+      },
+      "pulseOx": {
+        "avgValue": 1,
+        "minValue": 1,
+        "latestValue": 1,
+        "latestTimestampGmt": "2026-01-02T03:04:05.0",
+        "latestTimestampLocal": "2026-01-02T03:04:05.0",
+        "avgAltitudeInMeters": 1
+      },
+      "jetLag": {}
+    }
+  ]
+}

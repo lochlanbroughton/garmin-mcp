@@ -34,12 +34,12 @@ describe("GarminClient", () => {
       ...tokenRoute,
       "/hrv-service/hrv/daily/2026-12-01/2026-12-07": () =>
         Response.json({ userProfilePk: 1, hrvSummaries: [{ calendarDate: "2026-12-01", lastNightAvg: 48, status: "BALANCED" }] }),
-      "/activitylist-service/activities/search/activities?start=0&limit=2": () =>
+      "/activitylist-service/activities/search/activities?limit=2": () =>
         Response.json([{ activityId: 9, activityName: "Run", activityType: { typeKey: "running" }, distance: 5000 }]),
     });
     const c = new GarminClient({ apiKey: "k", fetch, strict: true });
-    const hrv: ResponseOf<"hrv.range"> = await c.get("hrv.range", { startDate: "2026-12-01", endDate: "2026-12-07" });
-    expect(hrv.hrvSummaries[0]?.lastNightAvg).toBe(48);
+    const hrv: ResponseOf<"hrv.range"> = await c.get("hrv.range", { fromDate: "2026-12-01", toDate: "2026-12-07" });
+    expect(hrv?.hrvSummaries?.[0]?.lastNightAvg).toBe(48);
     const acts = await c.get("activities.search", { limit: 2 });
     expect(acts[0]?.activityType?.typeKey).toBe("running");
     expect(fetch.mock.calls.filter(([u]) => String(u).includes("personalapitoken")).length).toBe(1);
@@ -81,10 +81,34 @@ describe("GarminClient", () => {
 
   it("returns the body and reports a schema mismatch when not strict", async () => {
     const onSchemaMismatch = vi.fn();
-    const fetch = mockFetch({ ...tokenRoute, "/hrv-service/hrv/daily": () => Response.json({ unexpected: true }) });
+    const fetch = mockFetch({ ...tokenRoute, "/hrv-service/hrv/daily": () => Response.json({ hrvSummaries: "nope" }) });
     const c = new GarminClient({ apiKey: "k", fetch, onSchemaMismatch });
-    const body = await c.get("hrv.range", { startDate: "2026-12-01", endDate: "2026-12-02" });
-    expect(body).toEqual({ unexpected: true });
+    const body = await c.get("hrv.range", { fromDate: "2026-12-01", toDate: "2026-12-02" });
+    expect(body).toEqual({ hrvSummaries: "nope" });
     expect(onSchemaMismatch).toHaveBeenCalledWith("hrv.range", expect.any(Array));
+  });
+
+  it("exchanges the key with Accept */* (Garmin answers 406 to application/json)", async () => {
+    const fetch = mockFetch({ ...tokenRoute, "/userprofile-service": () => Response.json({ displayName: "x" }) });
+    await new GarminClient({ apiKey: "k", fetch }).get("profile.settings", {});
+    const call = fetch.mock.calls.find(([u]) => String(u).includes("personalapitoken")) as unknown as [string, RequestInit];
+    expect(call[1].headers).toMatchObject({ Authorization: "ApiKey k", Accept: "*/*" });
+  });
+
+  it("fills path params and repeats array query params", async () => {
+    const fetch = mockFetch({ ...tokenRoute, "/metrics-service": () => Response.json([]) });
+    await new GarminClient({ apiKey: "k", fetch, strict: true }).get("vo2max.daily", {
+      startDate: "2026-12-01",
+      endDate: "2026-12-07",
+      sport: ["RUNNING", "CYCLING"],
+    });
+    const url = String(fetch.mock.calls.at(-1)![0]);
+    expect(url).toContain("/metrics-service/metrics/maxmet/daily/2026-12-01/2026-12-07?sport=RUNNING&sport=CYCLING");
+  });
+
+  it("returns null for days without data on nullable endpoints", async () => {
+    const fetch = mockFetch({ ...tokenRoute, "/hrv-service": () => new Response(null, { status: 204 }) });
+    const hrv = await new GarminClient({ apiKey: "k", fetch, strict: true }).get("hrv.daily", { calendarDate: "2026-12-01" });
+    expect(hrv).toBeNull();
   });
 });

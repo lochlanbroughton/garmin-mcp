@@ -1,0 +1,35 @@
+{
+  "chronologicalAge": 1,
+  "fitnessAge": 0.5,
+  "achievableFitnessAge": 0.5,
+  "previousFitnessAge": 0.5,
+  "components": {
+    "vigorousDaysAvg": {
+      "value": 0.5,
+      "targetValue": 1,
+      "potentialAge": 0.5,
+      "priority": 1,
+      "stale": false,
+      "numOfWeeksForIm": 1
+    },
+    "rhr": {
+      "value": 1,
+      "stale": false
+    },
+    "vigorousMinutesAvg": {
+      "value": 0.5,
+      "stale": false,
+      "numOfWeeksForIm": 1
+    },
+    "bmi": {
+      "value": 0.5,
+      "targetValue": 1,
+      "improvementValue": 0.5,
+      "potentialAge": 0.5,
+      "priority": 1,
+      "stale": false,
+      "lastMeasurementDate": "2026-01-02"
+    }
+  },
+  "lastUpdated": "2026-01-02T03:04:05.0"
+}

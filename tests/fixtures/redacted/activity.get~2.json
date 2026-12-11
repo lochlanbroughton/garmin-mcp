@@ -1,0 +1,120 @@
+{
+  "activityId": 1,
+  "activityUUID": {
+    "uuid": "00000000-0000-4000-8000-000000000000"
+  },
+  "activityName": "x",
+  "userProfileId": 1,
+  "isMultiSportParent": false,
+  "activityTypeDTO": {
+    "typeId": 1,
+    "typeKey": "x",
+    "parentTypeId": 1
+  },
+  "eventTypeDTO": {
+    "typeId": 1,
+    "typeKey": "x"
+  },
+  "accessControlRuleDTO": {
+    "typeId": 1,
+    "typeKey": "x"
+  },
+  "timeZoneUnitDTO": {
+    "timeZone": "x"
+  },
+  "metadataDTO": {
+    "isOriginal": true,
+    "fileFormat": {
+      "formatId": 1,
+      "formatKey": "x"
+    },
+    "lastUpdateDate": "2026-01-02T03:04:05.0",
+    "uploadedDate": "2026-01-02T03:04:05.0",
+    "videoUrl": null,
+    "userInfoDto": {
+      "userProfilePk": 1,
+      "displayname": "x",
+      "fullname": "x",
+      "profileImageUrlLarge": "x",
+      "profileImageUrlMedium": "x",
+      "profileImageUrlSmall": "x",
+      "userPro": false
+    },
+    "childIds": [],
+    "childActivityTypes": [],
+    "sensors": null,
+    "activityImages": [],
+    "manufacturer": "x",
+    "lapCount": 1,
+    "eBikeMaxAssistModes": null,
+    "eBikeBatteryUsage": null,
+    "eBikeBatteryRemaining": null,
+    "eBikeAssistModeInfoDTOList": null,
+    "hasRunPowerWindData": null,
+    "calendarEventInfo": null,
+    "hasMultiDayActivities": false,
+    "elevationCorrected": false,
+    "manualActivity": false,
+    "autoCalcCalories": false,
+    "favorite": false,
+    "trimmed": false,
+    "runPowerWindDataEnabled": null,
+    "personalRecord": false,
+    "gcj02": false
+  },
+  "summaryDTO": {
+    "startTimeLocal": "2026-01-02T03:04:05.0",
+    "startTimeGMT": "2026-01-02T03:04:05.0",
+    "duration": 0.5,
+    "movingDuration": 1,
+    "elapsedDuration": 0.5,
+    "calories": 1,
+    "bmrCalories": 1,
+    "averageHR": 1,
+    "maxHR": 1,
+    "minHR": 1,
+    "trainingEffect": 0.5,
+    "anaerobicTrainingEffect": 0.5,
+    "aerobicTrainingEffectMessage": "x",
+    "anaerobicTrainingEffectMessage": "x",
+    "waterEstimated": 1,
+    "trainingEffectLabel": "x",
+    "activityTrainingLoad": 0.5,
+    "minActivityLapDuration": 0.5,
+    "moderateIntensityMinutes": 1,
+    "vigorousIntensityMinutes": 1,
+    "steps": 1,
+    "recoveryHeartRate": 1,
+    "differenceBodyBattery": 1
+  },
+  "splitSummaries": [
+    {
+      "duration": 0.5,
+      "movingDuration": 1,
+      "calories": 1,
+      "bmrCalories": 1,
+      "averageHR": 1,
+      "maxHR": 1,
+      "totalExerciseReps": 1,
+      "splitType": "x",
+      "noOfSplits": 1,
+      "numClimbsCompleted": 1,
+      "maxGradeValue": {
+        "sortOrder": 1,
+        "valueKey": "x",
+        "scale": "x"
+      }
+    },
+    {
+      "duration": 0.5,
+      "movingDuration": 1,
+      "calories": 1,
+      "bmrCalories": 1,
+      "averageHR": 1,
+      "maxHR": 1,
+      "totalExerciseReps": 1,
+      "splitType": "x",
+      "noOfSplits": 1
+    }
+  ]
+}

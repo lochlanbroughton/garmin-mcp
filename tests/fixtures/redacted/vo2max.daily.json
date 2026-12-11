@@ -1,0 +1,22 @@
+[
+  {
+    "generic": {
+      "calendarDate": "2026-01-02",
+      "vo2MaxPreciseValue": 0.5,
+      "vo2MaxValue": 1,
+      "sport": "x",
+      "subSport": "x"
+    },
+    "cycling": null
+  },
+  {
+    "generic": {
+      "calendarDate": "2026-01-02",
+      "vo2MaxPreciseValue": 0.5,
+      "vo2MaxValue": 1,
+      "sport": "x",
+      "subSport": "x"
+    },
+    "cycling": null
+  }
+]

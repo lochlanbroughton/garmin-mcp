@@ -1,0 +1,22 @@
+[
+  {
+    "calendarDate": "2026-01-02",
+    "values": {
+      "highStressDuration": 1,
+      "lowStressDuration": 1,
+      "overallStressLevel": 1,
+      "restStressDuration": 1,
+      "mediumStressDuration": 1
+    }
+  },
+  {
+    "calendarDate": "2026-01-02",
+    "values": {
+      "highStressDuration": 1,
+      "lowStressDuration": 1,
+      "overallStressLevel": 1,
+      "restStressDuration": 1,
+      "mediumStressDuration": 1
+    }
+  }
+]

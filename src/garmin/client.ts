@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   ACTIVITY_FIT_PATH,
   TOKEN_EXCHANGE_PATH,
+  buildRequest,
   endpoints,
   type EndpointKey,
   type ParamsOf,
@@ -122,17 +123,20 @@ export class GarminClient implements GarminApi {
 
   async get<K extends EndpointKey>(key: K, params: ParamsOf<K>): Promise<ResponseOf<K>> {
     const def = endpoints[key];
-    const p = def.params.safeParse(params);
+    const p = (def.params as z.ZodType).safeParse(params);
     if (!p.success) throw new GarminError("BAD_PARAMS", z.prettifyError(p.error), { endpoint: key, issues: p.error.issues });
-    if (def.maxRangeDays && "startDate" in (p.data as object)) {
-      const { startDate, endDate } = p.data as { startDate: string; endDate: string };
-      const days = (Date.parse(endDate) - Date.parse(startDate)) / 86_400_000 + 1;
-      if (days < 1) throw new GarminError("BAD_PARAMS", "endDate is before startDate", { endpoint: key });
-      if (days > def.maxRangeDays)
-        throw new GarminError("BAD_PARAMS", `Range is ${days} days; ${key} allows at most ${def.maxRangeDays}`, { endpoint: key });
+    const data = p.data as Record<string, unknown>;
+    if (def.range) {
+      const from = String(data[def.range.from]);
+      const to = String(data[def.range.to]);
+      const days = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
+      if (days < 1) throw new GarminError("BAD_PARAMS", `${def.range.to} is before ${def.range.from}`, { endpoint: key });
+      if (days > def.range.maxDays)
+        throw new GarminError("BAD_PARAMS", `Range is ${days} days; ${key} allows at most ${def.range.maxDays}`, { endpoint: key });
     }
-    const body = await this.#request(key, (def.path as (x: unknown) => string)(p.data), def.query ? (def.query as (x: unknown) => Record<string, unknown>)(p.data) : undefined);
-    const r = def.response.safeParse(body);
+    const { path, query } = buildRequest(key, data);
+    const body = await this.#request(key, path, query);
+    const r = (def.response as z.ZodType).safeParse(body);
     if (r.success) return r.data as ResponseOf<K>;
     this.#opts.onSchemaMismatch?.(key, r.error.issues);
     if (this.#opts.strict)
@@ -141,34 +145,39 @@ export class GarminClient implements GarminApi {
   }
 
   async getRaw(key: EndpointKey, params: unknown): Promise<unknown> {
-    const def = endpoints[key];
-    const p = def.params.parse(params);
-    return this.#request(key, (def.path as (x: unknown) => string)(p), def.query ? (def.query as (x: unknown) => Record<string, unknown>)(p) : undefined);
+    const p = (endpoints[key].params as z.ZodType).parse(params) as Record<string, unknown>;
+    const { path, query } = buildRequest(key, p);
+    return this.#request(key, path, query);
   }
 
   async downloadActivityFit(activityId: number): Promise<ArrayBuffer> {
-    const res = await this.#send(ACTIVITY_FIT_PATH(activityId));
+    const res = await this.#send(ACTIVITY_FIT_PATH(activityId), "activity.fit", "application/zip, application/x-zip-compressed, application/octet-stream");
     return res.arrayBuffer();
   }
 
   async #request(endpoint: string, path: string, query?: Record<string, unknown>): Promise<unknown> {
     const qs = new URLSearchParams();
-    for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined && v !== null) qs.set(k, String(v));
+    for (const [k, v] of Object.entries(query ?? {})) {
+      if (v === undefined || v === null) continue;
+      // Array params repeat the key (`sport=RUNNING&sport=CYCLING`), as the spec requires.
+      for (const item of Array.isArray(v) ? v : [v]) qs.append(k, String(item));
+    }
     const res = await this.#send(path + (qs.size ? `?${qs}` : ""), endpoint);
     if (res.status === 204) return null;
     const text = await res.text();
     return text ? JSON.parse(text) : null;
   }
 
-  async #send(pathAndQuery: string, endpoint?: string, retried = false): Promise<Response> {
+  async #send(pathAndQuery: string, endpoint?: string, accept = "application/json", retried = false): Promise<Response> {
     const token = await this.bearer();
+    // Garmin answers 406 when Accept doesn't match what the endpoint produces.
     const res = await this.#opts.fetch(baseUrl(this.#opts.region) + pathAndQuery, {
-      headers: { Authorization: `Bearer ${token.accessToken}`, Accept: "application/json" },
+      headers: { Authorization: `Bearer ${token.accessToken}`, Accept: accept },
     });
     if (res.ok) return res;
     if (res.status === 401 && !retried) {
       await this.bearer(true);
-      return this.#send(pathAndQuery, endpoint, true);
+      return this.#send(pathAndQuery, endpoint, accept, true);
     }
     throw await toError(res, endpoint);
   }
@@ -186,7 +195,8 @@ export class GarminClient implements GarminApi {
   async #exchange(): Promise<BearerToken> {
     const res = await this.#opts.fetch(baseUrl(this.#opts.region) + TOKEN_EXCHANGE_PATH, {
       method: "POST",
-      headers: { Authorization: `ApiKey ${this.#opts.apiKey}`, Accept: "application/json" },
+      // Garmin answers 406 to `Accept: application/json` here; the token comes back as text/plain.
+      headers: { Authorization: `ApiKey ${this.#opts.apiKey}`, Accept: "*/*" },
     });
     if (res.status === 401 || res.status === 403)
       throw new GarminError("KEY_INVALID", "Garmin rejected the Personal API key; create a new one in Garmin Connect", { status: res.status });

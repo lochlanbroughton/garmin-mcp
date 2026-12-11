@@ -1,214 +1,70 @@
-import { z } from "zod";
-import { CalendarDate, DateParams, DateRangeParams, NoParams } from "./schemas/common.ts";
-import * as A from "./schemas/activities.ts";
-import * as B from "./schemas/body.ts";
-import * as M from "./schemas/metrics.ts";
-import * as N from "./schemas/nutrition.ts";
-import * as S from "./schemas/sleep.ts";
-import * as W from "./schemas/wellness.ts";
+import type { z } from "zod";
+import { operations } from "./schemas/generated.ts";
 
 /**
- * Where an endpoint is known from:
- * - `official`: listed in Garmin's connect-personal-api-python client.
- * - `community`: reported working with a Personal API key by third-party projects.
+ * Friendly keys for every GET in Garmin's Personal API spec. Params, responses and descriptions come
+ * from the generated `operations` (see scripts/gen-schemas.ts); this file only adds names and range limits.
  */
-export type EndpointSource = "official" | "community";
+type Path = keyof typeof operations;
 
-type Query = Record<string, string | number | boolean | undefined>;
-
-export interface EndpointDef<P extends z.ZodType, R extends z.ZodType> {
-  params: P;
-  response: R;
-  path: (p: z.output<P>) => string;
-  query?: (p: z.output<P>) => Query;
-  /** Largest inclusive date range Garmin accepts in one request. */
-  maxRangeDays?: number;
-  source: EndpointSource;
+export interface EndpointMeta<P extends Path = Path> {
+  path: P;
+  /** Inclusive date range params and the largest span (days) Garmin accepts in one request. */
+  range?: { from: string; to: string; maxDays: number };
 }
 
-const def = <P extends z.ZodType, R extends z.ZodType>(d: EndpointDef<P, R>) => d;
+const ep = <P extends Path>(path: P, range?: EndpointMeta["range"]) => ({ path, range, ...operations[path] });
+const dates = (maxDays: number) => ({ from: "startDate", to: "endDate", maxDays });
 
-const ActivityIdParams = z.object({ activityId: z.number().int().positive() });
-const DayViewParams = z.object({ date: CalendarDate, todayDate: CalendarDate });
-const BodyBatteryParams = DateRangeParams.extend({ chunks: z.boolean().optional() });
-const MaxMetParams = DateRangeParams.extend({ sport: z.string().optional() });
-
-/** Every GET the Personal API exposes, keyed by a stable `endpointKey`. */
 export const endpoints = {
-  "profile.settings": def({
-    params: NoParams,
-    response: W.UserProfileSettings,
-    path: () => "/userprofile-service/userprofile/settings",
-    source: "official",
-  }),
-  "summary.daily": def({
-    params: DateRangeParams,
-    response: W.DailySummaries,
-    path: () => "/usersummary-service/v2/dailysummaries",
-    query: (p) => ({ startDate: p.startDate, endDate: p.endDate }),
-    maxRangeDays: 365,
-    source: "official",
-  }),
-  "stats.steps": def({
-    params: DateRangeParams,
-    response: W.DailyStepsStats,
-    path: (p) => `/usersummary-service/stats/steps/daily/${p.startDate}/${p.endDate}`,
-    maxRangeDays: 28,
-    source: "official",
-  }),
-  "stats.stress": def({
-    params: DateRangeParams,
-    response: W.DailyStressStats,
-    path: (p) => `/usersummary-service/stats/stress/daily/${p.startDate}/${p.endDate}`,
-    maxRangeDays: 28,
-    source: "official",
-  }),
-  "stats.hydration": def({
-    params: DateRangeParams,
-    response: W.DailyHydrationStats,
-    path: (p) => `/usersummary-service/stats/hydration/daily/${p.startDate}/${p.endDate}`,
-    maxRangeDays: 31,
-    source: "official",
-  }),
-  "heartRate.daily": def({
-    params: DateParams,
-    response: W.DailyHeartRate,
-    path: () => "/wellness-service/wellness/dailyHeartRate",
-    query: (p) => ({ date: p.date }),
-    source: "official",
-  }),
-  "spo2.daily": def({
-    params: DateParams,
-    response: W.DailySpo2Acclimation,
-    path: (p) => `/wellness-service/wellness/daily/spo2acclimation/${p.date}`,
-    source: "official",
-  }),
-  "bodyBattery.daily": def({
-    params: BodyBatteryParams,
-    response: W.BodyBatteryReport,
-    path: () => "/wellness-service/wellness/bodyBattery/reports/daily",
-    query: (p) => ({ startDate: p.startDate, endDate: p.endDate, chunks: p.chunks }),
-    maxRangeDays: 31,
-    source: "official",
-  }),
-  "sleep.daily": def({
-    params: DateParams,
-    response: S.DailySleep,
-    path: () => "/sleep-service/sleep/dailySleep",
-    query: (p) => ({ date: p.date }),
-    source: "official",
-  }),
-  "sleep.summaries": def({
-    params: DateRangeParams,
-    response: S.DailySleepSummaries,
-    path: () => "/sleep-service/sleep/dailySleepSummariesByDate",
-    query: (p) => ({ startDate: p.startDate, endDate: p.endDate }),
-    maxRangeDays: 31,
-    source: "official",
-  }),
-  "hrv.daily": def({
-    params: DateParams,
-    response: M.DailyHrv,
-    path: (p) => `/hrv-service/hrv/${p.date}`,
-    source: "official",
-  }),
-  "hrv.range": def({
-    params: DateRangeParams,
-    response: M.HrvRange,
-    path: (p) => `/hrv-service/hrv/daily/${p.startDate}/${p.endDate}`,
-    maxRangeDays: 31,
-    source: "official",
-  }),
-  "zones.heartRate": def({
-    params: NoParams,
-    response: M.HeartRateZones,
-    path: () => "/biometric-service/heartRateZones/v2",
-    source: "official",
-  }),
-  "fitnessAge.daily": def({
-    params: DateParams,
-    response: M.FitnessAge,
-    path: (p) => `/fitnessage-service/fitnessage/v2/${p.date}`,
-    source: "official",
-  }),
-  "vo2max.daily": def({
-    params: MaxMetParams,
-    response: M.MaxMetDaily,
-    path: (p) => `/metrics-service/metrics/maxmet/daily/${p.startDate}/${p.endDate}`,
-    query: (p) => ({ sport: p.sport }),
-    source: "community",
-  }),
-  "weight.range": def({
-    params: DateRangeParams,
-    response: B.WeightRange,
-    path: (p) => `/weight-service/weight/range/${p.startDate}/${p.endDate}`,
-    query: () => ({ includeAll: true }),
-    source: "official",
-  }),
-  "weight.goal": def({
-    params: DateRangeParams,
-    response: B.WeightGoals,
-    path: (p) => `/goal-service/goal/user/effective/weightgoal/${p.startDate}/${p.endDate}`,
-    source: "official",
-  }),
-  "nutrition.foodLog": def({
-    params: DateParams,
-    response: N.DailyFoodLog,
-    path: (p) => `/nutrition-service/food/logs/${p.date}`,
-    source: "official",
-  }),
-  "menstrual.summary": def({
-    params: DateParams,
-    response: N.MenstrualCycleSummary,
-    path: (p) => `/periodichealth-service/menstrualcycle/summary/${p.date}`,
-    source: "official",
-  }),
-  "menstrual.dayView": def({
-    params: DayViewParams,
-    response: N.MenstrualCycleDayView,
-    path: (p) => `/periodichealth-service/menstrualcycle/dayview/${p.date}`,
-    query: (p) => ({ todayDate: p.todayDate }),
-    source: "official",
-  }),
-  "wellnessActivities.range": def({
-    params: DateRangeParams,
-    response: W.WellnessActivitySummaries,
-    path: (p) => `/wellnessactivity-service/activity/summary/range/${p.startDate}/${p.endDate}`,
-    source: "official",
-  }),
-  "activityTypes.list": def({
-    params: NoParams,
-    response: A.ActivityTypes,
-    path: () => "/activity-service/activity/activityTypes/simple",
-    source: "community",
-  }),
-  "activities.search": def({
-    params: A.ActivitySearchParams,
-    response: A.ActivitySearchResult,
-    path: () => "/activitylist-service/activities/search/activities",
-    query: (p) => ({ ...p }),
-    source: "official",
-  }),
-  "activity.get": def({
-    params: ActivityIdParams,
-    response: A.ActivityDetail,
-    path: (p) => `/activity-service/activity/${p.activityId}`,
-    source: "official",
-  }),
-  "activity.workouts": def({
-    params: ActivityIdParams,
-    response: A.ActivityWorkouts,
-    path: (p) => `/activity-service/activity/${p.activityId}/workouts`,
-    source: "official",
-  }),
+  "profile.settings": ep("/userprofile-service/userprofile/settings"),
+  "summary.day": ep("/usersummary-service/usersummary/daily"),
+  "summary.daily": ep("/usersummary-service/v2/dailysummaries", dates(365)),
+  "stats.steps": ep("/usersummary-service/stats/steps/daily/{startDate}/{endDate}", dates(28)),
+  "stats.stress": ep("/usersummary-service/stats/stress/daily/{startDate}/{endDate}", dates(28)),
+  "stats.hydration": ep("/usersummary-service/stats/hydration/daily/{startDate}/{endDate}", dates(31)),
+  "heartRate.daily": ep("/wellness-service/wellness/dailyHeartRate"),
+  "spo2.daily": ep("/wellness-service/wellness/daily/spo2acclimation/{calendarDate}"),
+  "bodyBattery.daily": ep("/wellness-service/wellness/bodyBattery/reports/daily", dates(31)),
+  "sleep.daily": ep("/sleep-service/sleep/dailySleep"),
+  "sleep.summaries": ep("/sleep-service/sleep/dailySleepSummariesByDate", dates(31)),
+  "hrv.daily": ep("/hrv-service/hrv/{calendarDate}"),
+  // Range limit not documented; 31 matches the other daily-range endpoints.
+  "hrv.range": ep("/hrv-service/hrv/daily/{fromDate}/{toDate}", { from: "fromDate", to: "toDate", maxDays: 31 }),
+  "zones.heartRate": ep("/biometric-service/heartRateZones/v2"),
+  "fitnessAge.daily": ep("/fitnessage-service/fitnessage/v2/{calendarDate}"),
+  "vo2max.daily": ep("/metrics-service/metrics/maxmet/daily/{startDate}/{endDate}"),
+  "weight.range": ep("/weight-service/weight/range/{startDate}/{endDate}"),
+  "weight.all": ep("/weight-service/weight/all/{startDate}/{endDate}", dates(364)),
+  "weight.goal": ep("/goal-service/goal/user/effective/weightgoal/{startDate}/{endDate}"),
+  "nutrition.foodLog": ep("/nutrition-service/food/logs/{date}"),
+  "menstrual.summary": ep("/periodichealth-service/menstrualcycle/summary/{calendarDate}"),
+  "menstrual.dayView": ep("/periodichealth-service/menstrualcycle/dayview/{calendarDate}"),
+  "wellnessActivities.range": ep("/wellnessactivity-service/activity/summary/range/{fromDate}/{untilDate}"),
+  "activityTypes.list": ep("/activity-service/activity/activityTypes/simple"),
+  "activities.search": ep("/activitylist-service/activities/search/activities"),
+  "activity.get": ep("/activity-service/activity/{activityId}"),
+  "activity.workouts": ep("/activity-service/activity/{activityId}/workouts"),
 } as const;
 
 export type Endpoints = typeof endpoints;
 export type EndpointKey = keyof Endpoints;
-/** What callers pass (defaults applied by the schema). */
+/** What callers pass. */
 export type ParamsOf<K extends EndpointKey> = z.input<Endpoints[K]["params"]>;
-/** Parsed, normalised response. */
+/** Parsed response. */
 export type ResponseOf<K extends EndpointKey> = z.output<Endpoints[K]["response"]>;
+
+/** Splits validated params into the request path and query string values. */
+export function buildRequest(key: EndpointKey, params: Record<string, unknown>): { path: string; query: Record<string, unknown> } {
+  const def = endpoints[key];
+  const query: Record<string, unknown> = { ...params };
+  let path: string = def.path;
+  for (const name of def.pathParams) {
+    path = path.replace(`{${name}}`, encodeURIComponent(String(params[name])));
+    delete query[name];
+  }
+  return { path, query };
+}
 
 /** Binary download, not JSON: returns the activity's original FIT file inside a ZIP. */
 export const ACTIVITY_FIT_PATH = (activityId: number) => `/download-service/files/activity/${activityId}`;

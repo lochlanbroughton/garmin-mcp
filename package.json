@@ -16,6 +16,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "validate": "tsx scripts/validate-personal-api.ts"
+    "validate": "tsx scripts/validate-personal-api.ts",
+    "gen:schemas": "tsx scripts/gen-schemas.ts",
+    "fixtures:redact": "tsx scripts/redact-fixtures.ts"
   }
 }

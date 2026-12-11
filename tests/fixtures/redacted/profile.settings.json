@@ -1,0 +1,63 @@
+{
+  "displayName": "x",
+  "preferredLocale": "x",
+  "measurementSystem": "x",
+  "firstDayOfWeek": {
+    "dayId": 1,
+    "dayName": "x",
+    "sortOrder": 1,
+    "isPossibleFirstDay": true
+  },
+  "numberFormat": "x",
+  "timeFormat": {
+    "formatId": 1,
+    "formatKey": "x",
+    "minFraction": 1,
+    "maxFraction": 1,
+    "groupingUsed": false,
+    "displayFormat": "x"
+  },
+  "dateFormat": {
+    "formatId": 1,
+    "formatKey": "x",
+    "minFraction": 1,
+    "maxFraction": 1,
+    "groupingUsed": false,
+    "displayFormat": "x"
+  },
+  "powerFormat": {
+    "formatId": 1,
+    "formatKey": "x",
+    "minFraction": 1,
+    "maxFraction": 1,
+    "groupingUsed": true,
+    "displayFormat": null
+  },
+  "heartRateFormat": {
+    "formatId": 1,
+    "formatKey": "x",
+    "minFraction": 1,
+    "maxFraction": 1,
+    "groupingUsed": false,
+    "displayFormat": null
+  },
+  "timeZone": "x",
+  "hydrationMeasurementUnit": "x",
+  "hydrationContainers": [
+    {
+      "name": "x",
+      "volume": 1,
+      "unit": "x"
+    },
+    {
+      "name": "x",
+      "volume": 1,
+      "unit": "x"
+    }
+  ],
+  "golfDistanceUnit": "x",
+  "golfElevationUnit": null,
+  "golfSpeedUnit": null,
+  "availableTrainingDays": null,
+  "preferredLongTrainingDays": null
+}
