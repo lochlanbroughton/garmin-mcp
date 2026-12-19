@@ -112,7 +112,7 @@ describe("/authorize GET", () => {
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("form-action 'self' https://claude.ai");
     expect(res.headers.get("X-Frame-Options")).toBe("DENY");
-    expect(res.headers.get("Referrer-Policy")).toBe("no-referrer");
+    expect(res.headers.get("Referrer-Policy")).toBe("same-origin");
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     const cookies = res.headers.getSetCookie();
     expect(cookies.some((c) => c.startsWith("__Host-csrf=") && /HttpOnly/.test(c) && /Secure/.test(c) && /SameSite=Strict/.test(c))).toBe(true);
