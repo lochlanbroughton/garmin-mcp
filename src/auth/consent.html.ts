@@ -12,7 +12,9 @@ export function securityHeaders(formOrigins: string[] = []): Headers {
     "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action ${formAction}; frame-ancestors 'none'; base-uri 'none'`,
     "X-Frame-Options": "DENY",
     "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
+    // Not "no-referrer": with it, browsers send `Origin: null` on same-origin form POSTs, which
+    // sameOrigin() rejects (the admin and consent forms then fail with "The form expired").
+    "Referrer-Policy": "same-origin",
     "Cache-Control": "no-store",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
   });
@@ -38,7 +40,7 @@ form.inline{display:inline}
 
 export function page(title: string, body: string, wide = false): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>${escapeHtml(title)}</title><style>${CSS}</style></head>
+<meta name="referrer" content="same-origin"><meta name="robots" content="noindex,nofollow"><title>${escapeHtml(title)}</title><style>${CSS}</style></head>
 <body><main${wide ? ' class="wide"' : ""}>${body}</main></body></html>`;
 }
 

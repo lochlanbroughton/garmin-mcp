@@ -84,6 +84,9 @@ describe("/admin", () => {
     expect(html).toContain('action="/admin/login"');
     expect(res.headers.get("X-Frame-Options")).toBe("DENY");
     expect(res.headers.get("Content-Security-Policy")).toContain("frame-ancestors 'none'");
+    // "no-referrer" makes browsers send `Origin: null` on the form POST, which fails the CSRF check.
+    expect(res.headers.get("Referrer-Policy")).toBe("same-origin");
+    expect(html).toContain('<meta name="referrer" content="same-origin">');
     const r = await s.login();
     const c = r.headers.getSetCookie().find((x) => x.startsWith("__Host-admin="))!;
     expect(c).toMatch(/Max-Age=900/);
