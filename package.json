@@ -1,6 +1,7 @@
 {
   "name": "garmin-mcp",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "1.4.2",
