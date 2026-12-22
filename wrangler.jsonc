@@ -7,8 +7,9 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "observability": { "enabled": true },
   "kv_namespaces": [
-    // Personal deployment (account "Personal projects"). For your own: npx wrangler kv namespace create OAUTH_KV
-    { "binding": "OAUTH_KV", "id": "e6dba656f79c44f6a141b32d7616ccba" }
+    // No id on purpose: the first `wrangler deploy` creates the namespace, and later deploys
+    // (including Workers Builds) reuse the one already bound to the deployed Worker.
+    { "binding": "OAUTH_KV" }
   ],
   "durable_objects": {
     "bindings": [{ "name": "GARMIN_VAULT", "class_name": "GarminVault" }]

@@ -183,8 +183,8 @@ function fullStreams(id: number) {
     cols.cadence.push(round(fast ? 176 + r() * 4 : 166 + r() * 4));
     cols.elevation_m.push(round(42 + 25 * Math.sin(dist / 1300) + 8 * Math.sin(dist / 420), 1));
     cols.temperature_c.push(round(9 + s / 1200, 1));
-    cols.lat.push(round(-33.87 + 0.012 * Math.sin(angle) + 0.004 * Math.sin(angle * 3), 6));
-    cols.lon.push(round(151.21 + 0.018 * Math.cos(angle), 6));
+    cols.lat.push(round(47 + 0.012 * Math.sin(angle) + 0.004 * Math.sin(angle * 3), 6));
+    cols.lon.push(round(8 + 0.018 * Math.cos(angle), 6));
   }
   return { t_s, ...cols };
 }
@@ -226,7 +226,7 @@ export function streamsPage(input: StreamsPageInput): StreamsResult {
 export function sleepNight(date = FIXTURE_TODAY): SleepNightResult {
   const r = rng(seedOf(date));
   const prev = shift(date, -1);
-  const startMs = Date.parse(`${prev}T22:${String(40 + Math.floor(r() * 15)).padStart(2, "0")}:00+11:00`);
+  const startMs = Date.parse(`${prev}T22:${String(40 + Math.floor(r() * 15)).padStart(2, "0")}:00Z`);
   const durS = Math.round(7 * 3600 + r() * 5400);
   const endMs = startMs + durS * 1000;
   const deep = round(durS * (0.14 + r() * 0.06));
