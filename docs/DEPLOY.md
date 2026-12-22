@@ -11,9 +11,10 @@ A single-user Worker on your own Cloudflare account. Allow about 20 minutes.
 
 ## 2. Create resources
 
+The `OAUTH_KV` namespace needs no setup: `wrangler.jsonc` leaves out its id, so the first `wrangler deploy` creates it and later deploys reuse it. If a local deploy writes the new id back into `wrangler.jsonc`, you can discard that change.
+
 ```bash
 npm ci
-npx wrangler kv namespace create OAUTH_KV        # paste the id into wrangler.jsonc
 npm run build:apps                                # MCP Apps bundles → apps/dist (npm run deploy does this too)
 ```
 
@@ -27,7 +28,7 @@ Cloudflare can build and deploy straight from this repository on every push to `
 - Build command: `npm run build:apps`
 - Deploy command: `npx wrangler deploy`
 
-The KV namespace id must already be in `wrangler.jsonc`. Secrets are not part of the build: set them as in step 3, or in the dashboard under the Worker's Settings → Variables and Secrets.
+The first build creates the `OAUTH_KV` namespace; its id is only shown in the dashboard and never needs to be committed. Secrets are not part of the build: set them as in step 3, or in the dashboard under the Worker's Settings → Variables and Secrets.
 
 ## 3. Secrets
 
